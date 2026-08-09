@@ -14,6 +14,7 @@ import {
 } from "@/lib/calculos";
 import { buscar } from "@/lib/texto";
 import { nombreTipoPeriodo } from "../periodo";
+import { aliasDeMateria } from "@/lib/alias";
 
 export type MateriaArmar = {
   materiaPlanId: string;
@@ -107,7 +108,7 @@ export default function ArmarSemestre({
     (m) => !agregadas.some((a) => a.materiaPlanId === m.materiaPlanId),
   );
   const disponiblesBusqueda = otras.filter((m) => !agregadas.some((a) => a.materiaPlanId === m.materiaPlanId));
-  const resultados = q.length >= 2 ? buscar(disponiblesBusqueda, q, (m) => `${m.codigo} ${m.nombre}`).slice(0, 8) : [];
+  const resultados = q.length >= 2 ? buscar(disponiblesBusqueda, q, (m) => m.nombre, (m) => `${m.codigo} ${aliasDeMateria(m.nombre)}`).slice(0, 8) : [];
   const grupos = useMemo(() => agrupar(disponiblesBusqueda), [disponiblesBusqueda]);
 
   function agregar(m: MateriaArmar) {

@@ -18,6 +18,7 @@ import { ErrorPdf, extraerTextoHistorial, type MotivoFalloPdf } from "@/lib/impo
 import { emparejarHistorial, type Emparejamiento, type MateriaRef } from "@/lib/emparejarHistorial";
 import { creditosFrecuentes, materiasDeUniversidad } from "@/lib/catalogo";
 import { consumirLimite, mensajeLimite } from "@/lib/limite";
+import { aliasDeMateria } from "@/lib/alias";
 
 const LIMITE_BYTES = 5 * 1024 * 1024; // 5 MB
 const TIPOS_VALIDOS = new Set<TipoPeriodo>(["PRIMER_SEMESTRE", "SEGUNDO_SEMESTRE", "VERANO"]);
@@ -211,7 +212,7 @@ export async function buscarMateriaParaImportar(query: string, planId: string): 
 
   // Catálogo desde la caché: buscar() lo necesita completo para tolerar tildes.
   const todas = await materiasDeUniversidad(perfil.universidadId);
-  const top = buscar(todas, q, (m) => `${m.codigo} ${m.nombre}`)
+  const top = buscar(todas, q, (m) => m.nombre, (m) => `${m.codigo} ${aliasDeMateria(m.nombre)}`)
     .filter((m) => !esMarcadorDeElectiva(m.codigo))
     .slice(0, 20);
   if (top.length === 0) return [];

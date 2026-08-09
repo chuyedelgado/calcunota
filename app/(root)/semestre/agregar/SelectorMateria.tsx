@@ -5,6 +5,7 @@ import { secuenciaDePeriodo, type TipoPeriodo } from "@/lib/calculos";
 import { buscar } from "@/lib/texto";
 import { nombreTipoPeriodo } from "../periodo";
 import type { MateriaOpcion } from "./AgregarMateriaForm";
+import { aliasDeMateria } from "@/lib/alias";
 
 // Selector de materia con buscador. Sin escribir, agrupa por posición del plan
 // (Verano → 1er → 2do dentro de cada año) con el bloque que le toca al
@@ -25,7 +26,7 @@ export default function SelectorMateria({
   const buscando = q.trim() !== "";
 
   const filtradas = useMemo(
-    () => buscar(materias, q, (m) => `${m.codigo} ${m.nombre}`),
+    () => buscar(materias, q, (m) => m.nombre, (m) => `${m.codigo} ${aliasDeMateria(m.nombre)}`),
     [materias, q],
   );
 

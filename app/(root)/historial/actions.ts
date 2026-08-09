@@ -13,6 +13,7 @@ import {
 import { buscar, nombreProfesor } from "@/lib/texto";
 import { materiasDeUniversidad } from "@/lib/catalogo";
 import { validarNombreProfesor } from "@/lib/profesor";
+import { aliasDeMateria } from "@/lib/alias";
 
 async function perfilDeSesion() {
   const session = await auth();
@@ -49,7 +50,7 @@ export async function buscarMaterias(query: string): Promise<MateriaBuscada[]> {
   // El catálogo viene de la caché de lib/catalogo.ts, no de la base en cada
   // pulsación: buscar() necesita verlo completo para tolerar las tildes.
   const todas = await materiasDeUniversidad(perfil.universidadId);
-  const top = buscar(todas, q, (m) => `${m.codigo} ${m.nombre}`).slice(0, 25);
+  const top = buscar(todas, q, (m) => m.nombre, (m) => `${m.codigo} ${aliasDeMateria(m.nombre)}`).slice(0, 25);
   if (top.length === 0) return [];
 
   const planes = await prisma.materiaPlan.findMany({

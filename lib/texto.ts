@@ -74,17 +74,112 @@ export function relevancia(texto: string, consulta: string): number {
   return 20; // todos los términos aparecen, pero sueltos
 }
 
+/** Palabras que no aportan inicial a una sigla. */
+const SIN_INICIAL = new Set([
+  "de", "del", "la", "las", "el", "los", "y", "e", "o", "u",
+  "en", "a", "al", "con", "para", "por", "sin", "sobre", "ante",
+]);
+
+/**
+ * Siglas de un nombre, ignorando preposiciones y artículos.
+ *
+ *   "Ecuaciones Diferenciales Ordinarias"        -> "EDO"
+ *   "Organización y Arquitectura de Computadora" -> "OAC"
+ *   "Interacción Humano Computador (HCI)"        -> "IHC"
+ *
+ * Es la abreviatura que los estudiantes usan a diario y que no se deduce del
+ * nombre por búsqueda normal.
+ */
+export function siglas(nombre: string): string {
+  return normalizar(nombre)
+    .split(" ")
+    .filter((p) => p.length > 0 && !SIN_INICIAL.has(p))
+    .map((p) => p[0])
+    .join("")
+    .toUpperCase();
+}
+
+/**
+ * ¿Cada trozo de la consulta es prefijo de alguna palabra del nombre, en orden?
+ *
+ *   "Matemática Superior"    + "matsup"    -> true
+ *   "Estructura de Datos"    + "estrucdat" -> true
+ *   "Ingeniería de Software" + "ingsoft"   -> true
+ *
+ * Resuelve los apodos por prefijos pegados, que ni las siglas ni un diccionario
+ * de alias cubren sin enumerarlos uno por uno.
+ *
+ * La consulta se parte greedy: cada trozo consume el prefijo más largo que
+ * case con la palabra actual, y se avanza. Si un trozo no case, no hay
+ * coincidencia.
+ */
+export function coincidePorPrefijos(nombre: string, consulta: string): boolean {
+  const q = normalizar(consulta).replace(/\s+/g, "");
+  if (q.length < 3) return false; // demasiado corto: daría falsos positivos
+
+  const palabras = normalizar(nombre)
+    .split(" ")
+    .filter((p) => p.length > 0 && !SIN_INICIAL.has(p));
+  if (palabras.length === 0) return false;
+
+  let i = 0; // posición en la consulta
+  let j = 0; // posición en las palabras
+
+  while (i < q.length && j < palabras.length) {
+    const palabra = palabras[j];
+    let n = 0;
+    while (n < palabra.length && i + n < q.length && palabra[n] === q[i + n]) {
+      n++;
+    }
+    if (n === 0) {
+      // esta palabra no aporta: se salta y se prueba con la siguiente
+      j++;
+      continue;
+    }
+    i += n;
+    j++;
+  }
+
+  return i === q.length;
+}
+
 /**
  * Filtra y ordena una lista por relevancia contra la consulta.
+ *
+ * `alias` es opcional: texto adicional por elemento (apodos, siglas escritas a
+ * mano) que también se compara. Permite enriquecer la búsqueda sin cambiar la
+ * forma de los elementos.
  */
 export function buscar<T>(
   items: T[],
   consulta: string,
-  texto: (item: T) => string
+  texto: (item: T) => string,
+  alias?: (item: T) => string
 ): T[] {
   if (!consulta.trim()) return items;
   return items
-    .map((item) => ({ item, r: relevancia(texto(item), consulta) }))
+    .map((item) => {
+      const nombre = texto(item);
+      let r = relevancia(nombre, consulta);
+
+      if (r === 0 && alias) {
+        // Los alias puntúan por debajo de una coincidencia por nombre: quien
+        // escribe el nombre completo debe ver primero la materia exacta.
+        const extra = alias(item);
+        if (extra && relevancia(extra, consulta) > 0) r = 30;
+      }
+
+      if (r === 0) {
+        const q = normalizar(consulta).replace(/\s+/g, "");
+        if (q.length >= 3 && siglas(nombre).toLowerCase() === q) {
+          r = 70; // sigla exacta: señal muy fuerte
+        } else if (coincidePorPrefijos(nombre, consulta)) {
+          r = 25;
+        }
+      }
+
+      return { item, r };
+    })
     .filter((x) => x.r > 0)
     .sort((a, b) => b.r - a.r)
     .map((x) => x.item);

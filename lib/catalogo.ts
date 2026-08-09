@@ -17,6 +17,7 @@
 // Solo guarda datos de catálogo compartido, nunca datos de un estudiante.
 
 import { prisma } from "@/lib/prisma";
+import type { MateriaOfrecida } from "@/lib/materiasOfrecidas";
 
 // Materias y créditos cambian solo al sembrar o importar planes: ventana larga.
 const TTL_CATALOGO_MS = 30 * 60 * 1000;
@@ -54,7 +55,39 @@ async function cacheado<T>(clave: string, ttlMs: number, cargar: () => Promise<T
   return promesa as Promise<T>;
 }
 
+// Tope aparte para las consultas sobre MateriaPlan: hay ~6,900 filas, más que
+// TOPE_FILAS, y truncar ahí escondería materias enteras sin decir nada.
+const TOPE_FILAS_PLAN = 20000;
+
 export type MateriaCatalogo = { id: string; codigo: string; nombre: string };
+
+/**
+ * Materias de una universidad con sus créditos y si su plan está vigente.
+ *
+ * Sale de MateriaPlan y no de Materia porque los créditos y la vigencia viven en
+ * el plan: la misma materia puede valer distinto en dos planes.
+ */
+export function materiasConPlanPorNombreUniversidad(nombre: string): Promise<MateriaOfrecida[]> {
+  return cacheado(`materias:plan:${nombre}`, TTL_CATALOGO_MS, async () =>
+    (
+      await prisma.materiaPlan.findMany({
+        where: { plan: { carrera: { facultad: { universidad: { nombre } } } } },
+        select: {
+          creditos: true,
+          plan: { select: { vigente: true } },
+          materia: { select: { id: true, codigo: true, nombre: true } },
+        },
+        take: TOPE_FILAS_PLAN,
+      })
+    ).map((mp) => ({
+      id: mp.materia.id,
+      codigo: mp.materia.codigo,
+      nombre: mp.materia.nombre,
+      creditos: mp.creditos,
+      vigente: mp.plan.vigente,
+    })),
+  );
+}
 
 /** Materias de una universidad por id. Cacheado. */
 export function materiasDeUniversidad(universidadId: string): Promise<MateriaCatalogo[]> {

@@ -299,6 +299,8 @@ export default function AsistenteCalculadora({ universidades }: { universidades:
   // Escotilla: escribir la materia a mano sin elegir universidad. La universidad
   // filtra el catálogo, pero es opcional — el nombre de la materia no.
   const [materiaLibre, setMateriaLibre] = useState(false);
+  // Solo planes vigentes por defecto; los anteriores, a propósito.
+  const [planesAnteriores, setPlanesAnteriores] = useState(false);
   const [secciones, setSecciones] = useState<SeccionUI[]>(() => plantillaInicial());
   const [seccionActual, setSeccionActual] = useState(0);
   const montado = useRef(false);
@@ -533,7 +535,7 @@ export default function AsistenteCalculadora({ universidades }: { universidades:
                 valor={contexto.materia}
                 onChange={(v) => setContexto((c) => ({ ...c, materia: v }))}
                 placeholder={materiaLibre ? "Escribe el nombre de tu materia…" : "Cálculo I…"}
-                buscar={(q) => buscarMateriasPublico(q, contexto.universidad)}
+                buscar={(q) => buscarMateriasPublico(q, contexto.universidad, planesAnteriores)}
                 disabled={materiaBloqueada}
               />
               {materiaBloqueada ? (
@@ -553,6 +555,21 @@ export default function AsistenteCalculadora({ universidades }: { universidades:
                     La estás escribiendo a mano, sin catálogo.
                   </p>
                 )
+              )}
+
+              {/* CalcuNota trabaja con planes vigentes: los anteriores son el
+                  caso especial, así que se buscan a propósito. Discreto y
+                  apagado por defecto. */}
+              {!materiaBloqueada && contexto.universidad.trim() && (
+                <label className="mt-2 flex items-center gap-2 text-14-normal !text-black-300 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={planesAnteriores}
+                    onChange={(e) => setPlanesAnteriores(e.target.checked)}
+                    className="accent-primary w-4 h-4"
+                  />
+                  Buscar también en planes anteriores
+                </label>
               )}
             </div>
 

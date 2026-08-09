@@ -1,7 +1,9 @@
 "use server";
 
-import { buscar } from "@/lib/texto";
-import { materiasDeUniversidadPorNombre, profesoresDeUniversidadPorNombre } from "@/lib/catalogo";
+import { buscar, normalizar } from "@/lib/texto";
+import { materiasConPlanPorNombreUniversidad, profesoresDeUniversidadPorNombre } from "@/lib/catalogo";
+import { deduplicarOfrecidas, nombresAmbiguos } from "@/lib/materiasOfrecidas";
+import { aliasDeMateria } from "@/lib/alias";
 import { consumirLimite, ipDeLaPeticion } from "@/lib/limite";
 
 // Búsquedas públicas del catálogo (solo lectura, sin sesión). Para los combobox
@@ -20,7 +22,11 @@ import { consumirLimite, ipDeLaPeticion } from "@/lib/limite";
 const MAX_CONSULTA = 80;
 const MAX_SUGERENCIAS = 8;
 
-export async function buscarMateriasPublico(query: string, universidad?: string): Promise<string[]> {
+export async function buscarMateriasPublico(
+  query: string,
+  universidad?: string,
+  incluirAnteriores = false,
+): Promise<string[]> {
   const q = query.trim().slice(0, MAX_CONSULTA);
   const uni = universidad?.trim().slice(0, MAX_CONSULTA);
   // Sin universidad no se puede filtrar el catálogo: el asistente deshabilita el
@@ -30,9 +36,30 @@ export async function buscarMateriasPublico(query: string, universidad?: string)
   // La lista vacía es la degradación natural de un combobox de sugerencias.
   const { permitido } = await consumirLimite("busquedaPublica", await ipDeLaPeticion());
   if (!permitido) return [];
-  const materias = await materiasDeUniversidadPorNombre(uni);
-  const opciones = materias.map((m) => `${m.codigo} · ${m.nombre}`);
-  return buscar(opciones, q, (o) => o).slice(0, MAX_SUGERENCIAS);
+
+  const todas = await materiasConPlanPorNombreUniversidad(uni);
+  // Por defecto solo planes vigentes: es el pénsum del 95% de los estudiantes y
+  // sin esto la misma materia sale repetida una vez por plan.
+  const ofrecidas = deduplicarOfrecidas(incluirAnteriores ? todas : todas.filter((m) => m.vigente));
+  const ambiguos = nombresAmbiguos(ofrecidas);
+
+  const encontradas = buscar(
+    ofrecidas,
+    q,
+    // SOLO el nombre: si se le cuela el código, siglas() calcula la sigla de
+    // "0709 Ecuaciones…" en vez de la de "Ecuaciones…", y "EDO" deja de
+    // encontrarla. El código sigue buscándose, por la vía de los alias.
+    (m) => m.nombre,
+    (m) => `${m.codigo} ${aliasDeMateria(m.nombre)}`,
+  ).slice(0, MAX_SUGERENCIAS);
+
+  // Los créditos solo se muestran cuando son lo que distingue dos entradas del
+  // mismo nombre. Enseñarlos siempre sería ruido en el caso normal.
+  return encontradas.map((m) =>
+    ambiguos.has(normalizar(m.nombre))
+      ? `${m.codigo} · ${m.nombre} · ${m.creditos} cr`
+      : `${m.codigo} · ${m.nombre}`,
+  );
 }
 
 export async function buscarProfesoresPublico(query: string, universidad?: string): Promise<string[]> {
