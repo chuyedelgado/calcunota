@@ -3,47 +3,60 @@ import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { Button } from "@/components/ui/button";
 import { iniciarSesion } from "./nav-actions";
+import {
+  MuestraFundamental,
+  MuestraProyeccion,
+  MuestraRepeticiones,
+} from "./MuestrasLanding";
 
-const VALORES = [
+// Los tres ejemplos son CONCRETOS y numéricos a propósito: "necesitas 78 en el
+// final" comunica lo que hace la app mucho mejor que "proyección de notas". Cada
+// uno va con el panel real de la pantalla donde aparece, con datos de ejemplo.
+const EJEMPLOS = [
   {
-    titulo: "Qué notas necesitas",
-    texto: "Proyecta cuánto tienes que sacar en lo que te queda para tu objetivo.",
-    icono: (
-      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" className="w-5 h-5">
-        <circle cx="10" cy="10" r="7" />
-        <circle cx="10" cy="10" r="2.5" />
-      </svg>
-    ),
+    id: "proyeccion",
+    titulo: "Cuánto necesitas exactamente",
+    texto:
+      "Pones las notas que ya tienes y te dice qué te falta sacar en lo que queda. Sin regla de tres a mano, sin quedarte con la duda.",
+    frase: "Necesitas 78 en el final para asegurar la B.",
+    muestra: <MuestraProyeccion />,
+    pieDeFoto: "La calculadora, con el objetivo puesto en B.",
   },
   {
-    titulo: "Tu índice de carrera",
-    texto: "El acumulado real de toda la carrera, por periodo, con los créditos que arrastran.",
-    icono: (
-      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" className="w-5 h-5">
-        <path d="M3 14l4-5 3 3 6-7" strokeLinecap="round" strokeLinejoin="round" />
-        <path d="M13 2h4v4" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-    ),
-  },
-  {
-    titulo: "Las reglas de tu universidad",
-    texto: "Materias fundamentales, la D que se borra al repetir, la F que arrastra créditos.",
-    icono: (
-      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" className="w-5 h-5">
-        <path d="M4 3h9a2 2 0 0 1 2 2v12H6a2 2 0 0 1-2-2V3z" strokeLinejoin="round" />
-        <path d="M4 15a2 2 0 0 1 2-2h9" strokeLinejoin="round" />
-      </svg>
-    ),
-  },
-  {
+    id: "repetir",
     titulo: "Qué te conviene repetir",
-    texto: "Cuál materia te sube más el índice, y cuánto, antes de gastar tiempo y dinero.",
-    icono: (
-      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" className="w-5 h-5">
-        <path d="M4 10a6 6 0 0 1 10-4.5M16 10a6 6 0 0 1-10 4.5" strokeLinecap="round" />
-        <path d="M14 2v3.5h-3.5M6 18v-3.5h3.5" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-    ),
+    texto:
+      "No todas las repeticiones rinden igual. Repetir una D borra la nota anterior del cálculo; repetir una F la mantiene, así que sube mucho menos. La app te dice cuánto sube cada una antes de que gastes un semestre.",
+    frase: "Repetir Cálculo I te sube el índice 0.12.",
+    muestra: <MuestraRepeticiones />,
+    pieDeFoto: "El optimizador de repeticiones.",
+  },
+  {
+    id: "fundamental",
+    titulo: "Lo que nadie te avisa a tiempo",
+    texto:
+      "En las materias fundamentales, aprobar con D te deja avanzar a las que dependen de ella, pero no te deja graduarte. Mucha gente se entera al final. La app te lo dice el día que metes la nota.",
+    frase: "Aprobaste con D una fundamental: avanzas, pero no te gradúas.",
+    muestra: <MuestraFundamental />,
+    pieDeFoto: "El aviso, en la ficha de la materia.",
+  },
+];
+
+const PASOS = [
+  {
+    n: "1",
+    titulo: "Subes el PDF de tu historial",
+    texto: "El mismo que descargas del portal. No hay que escribir nada a mano.",
+  },
+  {
+    n: "2",
+    titulo: "La app calcula tu índice",
+    texto: "Con los créditos de tu propio plan, periodo por periodo, incluidas las que repetiste.",
+  },
+  {
+    n: "3",
+    titulo: "Ves qué necesitas",
+    texto: "Qué te falta este semestre, qué te conviene repetir y qué te está bloqueando.",
   },
 ];
 
@@ -54,8 +67,8 @@ export default async function Home() {
   }
 
   const cta = (
-    <Button asChild className="calcular_btn">
-      <Link href="/calcular">Calcula tu materia</Link>
+    <Button asChild className="calcular_btn !text-[22px] !p-5 sm:!text-[26px] sm:!p-6 w-full sm:w-auto">
+      <Link href="/calcular">Calcular mi materia</Link>
     </Button>
   );
 
@@ -79,19 +92,15 @@ export default async function Home() {
         </div>
       </header>
 
-      <main className="max-w-2xl mx-auto px-5">
-        {/* Hero.
-            El <h1> lleva el NOMBRE y la promesa, en ese orden. Antes era solo la
-            promesa ("¿Vas a pasar la materia?"): el nombre existía en el <title>,
-            en el rótulo de la cabecera y en el pie, pero no en el encabezado
-            principal, y la verificación de marca de Google lo leyó como que el
-            nombre de la página no coincidía con el de la pantalla de
-            consentimiento.
+      <main>
+        {/* 1 · ENCABEZADO.
+            El <h1> lleva el NOMBRE y la promesa, y debajo va el párrafo de
+            propósito. Los dos los aprobó la verificación de marca de Google y NO
+            se tocan: cambiarlos arriesga tener que pasarla otra vez.
 
-            El párrafo de debajo describe el propósito de forma literal —qué es,
-            para quién y qué hace— y va antes del botón para que se lea sin
-            desplazarse en un móvil. */}
-        <section className="text-center pt-10 sm:pt-16 pb-14">
+            En móvil el botón tiene que verse sin desplazarse, así que el espacio
+            superior es corto (pt-8) y crece en pantallas grandes. */}
+        <section className="max-w-2xl mx-auto px-5 text-center pt-8 sm:pt-14 pb-12">
           <p className="text-[12px] uppercase tracking-[0.12em] font-bold !text-primary-ink">
             Gratis · sin registrarte
           </p>
@@ -103,39 +112,132 @@ export default async function Home() {
               ¿Vas a pasar la materia?
             </span>
           </h1>
-          <p className="text-16-medium !text-black-300 mt-5 max-w-xl mx-auto leading-relaxed">
+          <p className="text-16-medium !text-black-300 mt-4 max-w-xl mx-auto leading-relaxed">
             CalcuNota es una herramienta gratuita para{" "}
             <strong className="font-semibold text-tinta">estudiantes universitarios de Panamá</strong>. Calcula tu
             índice académico, proyecta qué notas necesitas para alcanzar tu objetivo y lleva el
             seguimiento de tu avance de carrera.
           </p>
-          <p className="text-16-medium !text-black-300 mt-3 max-w-lg mx-auto">
-            Pon tus notas y mira al instante qué necesitas en lo que te falta. En menos de un minuto,
-            desde el celular.
+          <div className="mt-7">{cta}</div>
+          <p className="text-14-normal !text-black-300 mt-3">
+            No pide cuenta para calcular una materia.
           </p>
-          <div className="mt-8">{cta}</div>
         </section>
 
-        {/* Qué ofrece */}
-        <section className="pb-14">
-          <div className="grid gap-3 sm:grid-cols-2">
-            {VALORES.map((v) => (
-              <div key={v.titulo} className="tarjeta p-5 flex gap-4">
-                <span className="w-10 h-10 shrink-0 rounded-xl bg-black/[0.04] grid place-items-center text-tinta">
-                  {v.icono}
-                </span>
-                <div>
-                  <p className="text-16-medium font-bold text-tinta">{v.titulo}</p>
-                  <p className="text-14-normal !text-black-300 mt-1 leading-relaxed">{v.texto}</p>
+        {/* 2 · POR QUÉ EXISTE. En primera persona, breve, sin adornos. Es la
+            sección que da cercanía: explica que esto salió de ver a gente real
+            tomar malas decisiones, no de una idea de producto. */}
+        <section className="bg-crema border-y border-hairline">
+          <div className="max-w-2xl mx-auto px-5 py-12 sm:py-14">
+            <p className="text-[12px] uppercase tracking-[0.12em] font-bold !text-primary-ink mb-3">
+              Por qué existe
+            </p>
+            <blockquote className="text-20-medium sm:text-[22px] text-tinta leading-relaxed font-medium">
+              Vi a compañeros retirar materias que podían aprobar, y aprobar con D materias que
+              después les bloquearon la graduación.
+              <span className="block mt-3">Nadie les había hecho la cuenta.</span>
+            </blockquote>
+            <p className="text-16-medium !text-black-300 mt-5 leading-relaxed">
+              La información existía —estaba en el reglamento y en su historial—, pero repartida y en
+              un formato que nadie se pone a descifrar en semana de parciales. CalcuNota hace esa
+              cuenta por ti, con tus números.
+            </p>
+            <p className="text-14-normal !text-black-300 mt-4">— Jesús, estudiante y autor de la app</p>
+          </div>
+        </section>
+
+        {/* 3 · QUÉ HACE, con ejemplos concretos y el panel real al lado. */}
+        <section className="max-w-5xl mx-auto px-5 py-12 sm:py-16">
+          <h2 className="text-30-bold text-tinta text-center mb-3">Lo que vas a saber</h2>
+          <p className="text-16-medium !text-black-300 text-center max-w-xl mx-auto mb-10">
+            Tres cosas que cambian decisiones, con tus notas reales.
+          </p>
+
+          <div className="space-y-12 sm:space-y-16">
+            {EJEMPLOS.map((e, i) => (
+              <div key={e.id} className="grid gap-6 sm:grid-cols-2 sm:items-center sm:gap-10">
+                {/* En pantallas grandes se alternan lado y lado para que la
+                    lectura no caiga siempre en la misma columna. */}
+                <div className={i % 2 === 1 ? "sm:order-2" : undefined}>
+                  <p className="text-20-medium font-bold text-tinta">{e.titulo}</p>
+                  <p className="text-[19px] sm:text-20-medium font-semibold text-tinta mt-3 leading-snug">
+                    “{e.frase}”
+                  </p>
+                  <p className="text-16-medium !text-black-300 mt-3 leading-relaxed">{e.texto}</p>
                 </div>
+                <figure className={i % 2 === 1 ? "sm:order-1 m-0" : "m-0"}>
+                  {e.muestra}
+                  <figcaption className="text-14-normal !text-black-300 mt-2 text-center">
+                    {e.pieDeFoto} Datos de ejemplo.
+                  </figcaption>
+                </figure>
               </div>
             ))}
           </div>
         </section>
 
-        {/* Segundo llamado */}
-        <section className="text-center pb-20">
-          <h2 className="text-30-bold text-tinta mb-6">Empieza con una materia</h2>
+        {/* 4 · CÓMO EMPEZAR. Tres pasos y el tiempo real que toma. */}
+        <section className="bg-crema border-y border-hairline">
+          <div className="max-w-3xl mx-auto px-5 py-12 sm:py-16">
+            <h2 className="text-30-bold text-tinta text-center mb-2">Empezar toma dos minutos</h2>
+            <p className="text-16-medium !text-black-300 text-center mb-10">
+              Lo que más tarda es encontrar el PDF en el portal.
+            </p>
+            <ol className="grid gap-4 sm:grid-cols-3 list-none p-0">
+              {PASOS.map((p) => (
+                <li key={p.n} className="tarjeta p-5">
+                  <span
+                    className="inline-flex w-8 h-8 rounded-full bg-primary-100 !text-primary-ink font-bold items-center justify-center text-16-medium"
+                    aria-hidden
+                  >
+                    {p.n}
+                  </span>
+                  <p className="text-16-medium font-bold text-tinta mt-3">{p.titulo}</p>
+                  <p className="text-14-normal !text-black-300 mt-1 leading-relaxed">{p.texto}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+
+        {/* 5 · PRIVACIDAD. Van a subir su expediente: esto no puede estar solo en
+            el pie en letra pequeña. */}
+        <section className="max-w-2xl mx-auto px-5 py-12 sm:py-16">
+          <div className="tarjeta p-6 sm:p-7">
+            <h2 className="text-20-medium font-bold text-tinta">Tus notas son tuyas</h2>
+            <ul className="mt-4 space-y-3 list-none p-0">
+              {[
+                "No compartimos tu expediente con nadie, ni con tu universidad ni con terceros.",
+                "No vendemos datos ni ponemos publicidad.",
+                "Puedes borrar tu cuenta cuando quieras, y se va todo tu expediente con ella.",
+              ].map((linea) => (
+                <li key={linea} className="flex gap-3 text-16-medium text-tinta leading-relaxed">
+                  <span className="!text-verde-fuerte font-bold shrink-0" aria-hidden>
+                    ✓
+                  </span>
+                  {linea}
+                </li>
+              ))}
+            </ul>
+            <p className="text-14-normal !text-black-300 mt-5">
+              Está todo escrito, sin letra chica, en la{" "}
+              <Link
+                href="/privacidad"
+                className="font-semibold !text-primary-ink underline underline-offset-2"
+              >
+                política de privacidad
+              </Link>
+              .
+            </p>
+          </div>
+        </section>
+
+        {/* 6 · CIERRE, con el mismo botón del inicio. */}
+        <section className="max-w-2xl mx-auto px-5 pb-16 sm:pb-20 text-center">
+          <h2 className="text-30-bold text-tinta mb-3">Haz la cuenta antes de decidir</h2>
+          <p className="text-16-medium !text-black-300 mb-7 max-w-lg mx-auto">
+            Empieza por una materia. Si te sirve, sube tu historial y ve tu carrera completa.
+          </p>
           {cta}
         </section>
       </main>
