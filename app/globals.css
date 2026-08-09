@@ -112,3 +112,22 @@
 @media (prefers-reduced-motion: reduce) {
     .paso-anim { animation: none; }
 }
+
+/* Aparición al entrar en pantalla (landing). Opacidad + unos píxeles, corto.
+   Nada de rebotes ni recorridos largos: la landing habla de algo que ya genera
+   ansiedad, y el movimiento tiene que pasar desapercibido.
+
+   Se activa añadiendo .aparece--visible desde el observador. El estado inicial
+   NO se aplica si el usuario pidió menos movimiento: en ese caso el contenido
+   nace visible, sin depender de que ningún JavaScript llegue a correr. */
+@media (prefers-reduced-motion: no-preference) {
+    .aparece {
+        opacity: 0;
+        transform: translateY(10px);
+        transition: opacity 220ms ease-out, transform 220ms ease-out;
+    }
+    .aparece--visible {
+        opacity: 1;
+        transform: none;
+    }
+}
