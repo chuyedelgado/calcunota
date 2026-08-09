@@ -15,8 +15,9 @@ import {
 // tamaños parecidos el ojo no encuentra dónde detenerse y todo se lee como una
 // lista plana.
 //
-//   h1 ............ 46 / 72   extrabold   (el nombre)
-//   promesa ....... 20 / 26   bold
+//   h1 ............ 56 / 92   extrabold   (el nombre)
+//   promesa ....... 24 / 34   bold
+//   propósito ..... 18 / 21   normal      (el párrafo que aprobó Google)
 //   título sección  28 / 34   bold        (claramente menor que el h1)
 //   frase gancho .. 24 / 30   extrabold, en ciruela
 //   cuerpo ........ 16        normal
@@ -25,6 +26,22 @@ import {
 // La ciruela de las frases gancho es TEXTO DE PORTADA, no un dato del
 // estudiante: los números de las muestras de interfaz siguen en casi-negro,
 // como manda el sistema.
+//
+// SECUENCIA DE FONDOS. El ojo tiene que notar el corte de sección sin leer, y
+// entre papel (#FFFFFF) y crema (#F4F1EB) hay poca diferencia: por eso se
+// intercala un TERCER tono (el tinte ciruela) y las secciones no blancas llevan
+// borde arriba y abajo, que es lo que hace visible el corte a 375px.
+//
+//   1 encabezado ... CIRUELA SÓLIDO   ← único bloque de color pleno
+//   2 propósito .... papel
+//   3 el problema .. tinte ciruela + borde
+//   4 qué hace ..... papel
+//   5 cómo empezar . crema + borde
+//   6 privacidad ... papel (tarjeta con borde propio)
+//   7 cierre ....... crema + borde
+//
+// El cierre NO va en ciruela: con el encabezado en color pleno, dos bloques del
+// mismo tono se anulan entre sí. Allí el botón vuelve al ciruela normal.
 
 const EJEMPLOS = [
   {
@@ -116,47 +133,78 @@ export default async function Home() {
       </header>
 
       <main>
-        {/* ── 1 · ENCABEZADO ─ fondo PAPEL ────────────────────────────────
-            El <h1> con "CalcuNota" y el párrafo de propósito son lo que aprobó
-            la verificación de marca de Google. NO SE TOCAN.
+        {/* ── 1 · ENCABEZADO ─ CIRUELA SÓLIDO ─────────────────────────────
+            El <h1> dice "CalcuNota": es lo que aprobó la verificación de marca
+            de Google y no se toca. El párrafo de propósito TAMPOCO se elimina
+            —también lo aprobaron— pero baja a la sección 2: entre el titular y
+            el botón solo estorbaba, y empujaba el botón fuera del primer
+            vistazo.
 
-            En móvil el botón tiene que verse sin desplazarse: por eso el aire
-            superior es corto (pt-7) y solo crece en pantallas grandes. */}
-        <section className="bg-superficie">
-          <div className="max-w-2xl mx-auto px-5 text-center pt-7 pb-14 sm:pt-16 sm:pb-24">
+            Orden deliberado: etiqueta → nombre → promesa → BOTÓN. El botón va
+            pegado al titular porque es la única acción de este bloque.
+
+            Contraste sobre ciruela #834D6B: papel 6.48:1, blanco al 85% 5.21:1.
+            Los dos pasan AA para texto normal. Por debajo del 85% NO baja. */}
+        <section className="bg-primary">
+          <div className="max-w-3xl mx-auto px-5 text-center pt-10 pb-14 sm:pt-20 sm:pb-24">
             <Aparece>
-              <Etiqueta>Gratis · sin registrarte</Etiqueta>
-              <h1 className="mt-3 text-balance">
-                <span className="block text-[46px] sm:text-[72px] font-extrabold leading-[0.98] tracking-[-0.02em] text-tinta">
+              <Etiqueta claro>Gratis · sin registrarte</Etiqueta>
+              <h1 className="mt-4 text-balance">
+                <span className="block text-[56px] sm:text-[92px] font-extrabold leading-[0.95] tracking-[-0.03em] !text-white">
                   CalcuNota
                 </span>
-                <span className="block text-[20px] sm:text-[26px] font-bold leading-tight tracking-tight text-tinta mt-2">
+                <span className="block text-[24px] sm:text-[34px] font-bold leading-tight tracking-tight !text-white mt-3">
                   ¿Vas a pasar la materia?
                 </span>
               </h1>
-              <p className="text-16-medium !text-black-300 mt-4 max-w-xl mx-auto leading-relaxed">
-                CalcuNota es una herramienta gratuita para{" "}
-                <strong className="font-semibold text-tinta">estudiantes universitarios de Panamá</strong>.
-                Calcula tu índice académico, proyecta qué notas necesitas para alcanzar tu objetivo y
-                lleva el seguimiento de tu avance de carrera.
-              </p>
-              <div className="mt-7">
-                <Button asChild className="calcular_btn !text-[22px] !p-5 sm:!text-[26px] sm:!p-6 w-full sm:w-auto">
+              <div className="mt-8">
+                {/* Botón invertido: el primario es ciruela y sobre ciruela
+                    desaparecería. Papel con texto ciruela oscura da 10.5:1.
+
+                    `!h-auto` no es adorno: el Button de shadcn trae `h-9`
+                    (36 px fijos) y con `box-sizing: border-box` esa altura es
+                    menor que el relleno, así que la caja de contenido se queda
+                    en cero y el texto se desborda del botón. Con la altura en
+                    auto manda el relleno, que es lo que se está ajustando. */}
+                <Button
+                  asChild
+                  className="!h-auto rounded-2xl bg-superficie !text-primary-ink font-work-sans font-semibold text-[24px] sm:text-[30px] px-8 py-5 sm:px-12 sm:py-6 shadow-hero text-center transition-transform duration-200 hover:-translate-y-0.5 w-full sm:w-auto"
+                >
                   <Link href="/calcular">Calcular mi materia</Link>
                 </Button>
               </div>
-              <p className="text-14-normal !text-black-300 mt-3">
+              <p className="text-16-medium !text-white/85 mt-4">
                 No pide cuenta para calcular una materia.
               </p>
             </Aparece>
           </div>
         </section>
 
-        {/* ── 2 · POR QUÉ EXISTE ─ fondo CIRUELA MUY TENUE ─────────────────
-            Corta visualmente con el papel de arriba y de abajo. La cita va
-            ALINEADA A LA IZQUIERDA y en grande: rompe la columna centrada que
-            hacía que todo se leyera igual. */}
-        <section className="bg-primary-100/60 border-y border-primary/15">
+        {/* ── 2 · QUÉ ES ─ fondo PAPEL ────────────────────────────────────
+            El párrafo de propósito de la verificación de marca de Google, en su
+            propio bloque y a tamaño de lectura cómoda. Sigue en la página, sin
+            desplazarse apenas, pero ya no se interpone entre el titular y el
+            botón. NO CAMBIAR SU TEXTO. */}
+        <section className="bg-superficie">
+          <div className="max-w-2xl mx-auto px-5 py-12 sm:py-16 text-center">
+            <Aparece>
+              <Etiqueta>Qué es</Etiqueta>
+              <p className="text-[18px] sm:text-[21px] text-tinta mt-4 leading-relaxed">
+                CalcuNota es una herramienta gratuita para{" "}
+                <strong className="font-semibold">estudiantes universitarios de Panamá</strong>. Calcula
+                tu índice académico, proyecta qué notas necesitas para alcanzar tu objetivo y lleva el
+                seguimiento de tu avance de carrera.
+              </p>
+            </Aparece>
+          </div>
+        </section>
+
+        {/* ── 3 · POR QUÉ EXISTE ─ TINTE CIRUELA ──────────────────────────
+            El tercer tono: ni papel ni crema, así que el corte con las
+            secciones vecinas se ve sin leer. La cita va ALINEADA A LA IZQUIERDA
+            y en grande: rompe la columna centrada que hacía que todo se leyera
+            igual. */}
+        <section className="bg-primary-100 border-y border-primary/25">
           <div className="max-w-2xl mx-auto px-5 py-14 sm:py-24">
             <Aparece>
               <Etiqueta>El problema</Etiqueta>
@@ -177,7 +225,7 @@ export default async function Home() {
           </div>
         </section>
 
-        {/* ── 3 · QUÉ HACE ─ fondo PAPEL ──────────────────────────────────
+        {/* ── 4 · QUÉ HACE ─ fondo PAPEL ──────────────────────────────────
             Texto y muestra LADO A LADO en escritorio, alternando el lado en
             cada uno; apilados en móvil. Aire generoso ENTRE ejemplos y poco
             DENTRO de cada uno: eso es lo que los agrupa. */}
@@ -231,10 +279,11 @@ export default async function Home() {
           </div>
         </section>
 
-        {/* ── 4 · CÓMO EMPEZAR ─ fondo CREMA ──────────────────────────────
+        {/* ── 5 · CÓMO EMPEZAR ─ fondo CREMA ──────────────────────────────
             Tres pasos EN FILA, cada uno con su número grande y tenue detrás del
-            título como ancla visual. */}
-        <section className="bg-crema border-y border-hairline">
+            título como ancla visual. El borde es `borde`, no `hairline`: crema
+            sobre papel es un salto pequeño y sin él el corte se pierde. */}
+        <section className="bg-crema border-y border-borde">
           <div className="max-w-4xl mx-auto px-5 py-14 sm:py-24">
             <Aparece className="text-center">
               <Etiqueta>Cómo empezar</Etiqueta>
@@ -271,7 +320,7 @@ export default async function Home() {
           </div>
         </section>
 
-        {/* ── 5 · PRIVACIDAD ─ tarjeta con borde propio, MÁS ESTRECHA ──────
+        {/* ── 6 · PRIVACIDAD ─ tarjeta con borde propio, MÁS ESTRECHA ──────
             Va a confiarnos su expediente: no puede quedar en letra pequeña del
             pie. El ancho menor la separa del ritmo de las demás. */}
         <section className="bg-superficie">
@@ -311,33 +360,29 @@ export default async function Home() {
           </div>
         </section>
 
-        {/* ── 6 · CIERRE ─ CIRUELA SÓLIDO ─────────────────────────────────
-            El ÚNICO bloque de color pleno de la página: si hubiera otro,
-            perdería fuerza. Cambia el tono del final y deja el botón como lo
-            último que se ve.
-
-            El botón se invierte —papel con texto ciruela— porque el primario es
-            ciruela sobre ciruela y desaparecería. Mismo tamaño y misma etiqueta
-            que el de arriba. */}
-        <section className="bg-primary">
-          <div className="max-w-2xl mx-auto px-5 py-16 sm:py-24 text-center">
+        {/* ── 7 · CIERRE ─ fondo CREMA ────────────────────────────────────
+            NO va en ciruela: el encabezado ya es el bloque de color pleno de la
+            página y repetirlo aquí anularía a los dos. Aquí el botón vuelve al
+            ciruela normal —el primario de la app— y es lo último que se ve. */}
+        <section className="bg-crema border-t border-borde">
+          <div className="max-w-2xl mx-auto px-5 py-16 sm:py-28 text-center">
             <Aparece>
-              <Etiqueta claro>Empieza aquí</Etiqueta>
-              <h2 className="text-[28px] sm:text-[38px] font-extrabold !text-white tracking-tight mt-3 text-balance">
+              <Etiqueta>Empieza aquí</Etiqueta>
+              <h2 className="text-[28px] sm:text-[38px] font-extrabold text-tinta tracking-tight mt-3 text-balance">
                 Haz la cuenta antes de decidir
               </h2>
-              <p className="text-16-medium !text-white/80 mt-4 max-w-md mx-auto leading-relaxed">
+              <p className="text-16-medium !text-black-300 mt-4 max-w-md mx-auto leading-relaxed">
                 Empieza por una materia. Si te sirve, sube tu historial y ve tu carrera completa.
               </p>
               <div className="mt-8">
                 <Button
                   asChild
-                  className="rounded-2xl bg-superficie !text-primary-ink font-work-sans font-semibold text-[22px] sm:text-[26px] p-5 sm:p-6 shadow-hero text-center transition-transform duration-200 hover:-translate-y-0.5 w-full sm:w-auto"
+                  className="calcular_btn !h-auto !text-[24px] sm:!text-[30px] !px-8 !py-5 sm:!px-12 sm:!py-6 w-full sm:w-auto"
                 >
                   <Link href="/calcular">Calcular mi materia</Link>
                 </Button>
               </div>
-              <p className="text-14-normal !text-white/85 mt-4">Gratis y sin cuenta.</p>
+              <p className="text-14-normal !text-black-300 mt-4">Gratis y sin cuenta.</p>
             </Aparece>
           </div>
         </section>
