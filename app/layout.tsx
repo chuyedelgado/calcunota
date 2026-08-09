@@ -51,8 +51,8 @@ const workSans = localFont({
 export const metadata: Metadata = {
   title: "CalcuNota",
   description:
-    "CalcuNota es una herramienta gratuita para estudiantes de la Universidad " +
-    "Tecnológica de Panamá (UTP). Calcula tu índice académico, proyecta qué notas " +
+    "CalcuNota es una herramienta gratuita para estudiantes universitarios de Panamá. " +
+    "Calcula tu índice académico, proyecta qué notas " +
     "necesitas para alcanzar tu objetivo y lleva el seguimiento de tu avance de carrera.",
 };
 

@@ -14,15 +14,16 @@ export default function TerminosPage() {
 
       <div className="space-y-8">
         <p className="text-16-medium text-tinta leading-relaxed">
-          CalcuNota es una herramienta gratuita para estudiantes de la UTP. Al usarla, aceptas estos
-          términos. Son cortos y en español claro a propósito.
+          CalcuNota es una herramienta gratuita para estudiantes universitarios de Panamá. Es un
+          proyecto personal e independiente, sin afiliación ni respaldo de ninguna universidad. Al
+          usarla, aceptas estos términos. Son cortos y en español claro a propósito.
         </p>
 
         <div>
           <h2 className="text-20-medium font-semibold text-tinta mb-2">Qué es y qué no es</h2>
           <p className="text-16-medium text-tinta leading-relaxed">
             Es una herramienta de apoyo para llevar tus notas y proyectar tu índice. Seguimos las
-            reglas de calificación de la UTP lo más fielmente posible, pero{" "}
+            reglas de calificación de tu universidad lo más fielmente posible, pero{" "}
             <strong>la fuente oficial de tu expediente es la universidad</strong>. Usa CalcuNota para
             planear; confirma siempre con tu historial oficial antes de tomar una decisión importante.
           </p>
@@ -50,7 +51,7 @@ export default function TerminosPage() {
           <p className="text-16-medium text-tinta leading-relaxed">
             Ponemos cuidado en que los cálculos sean correctos, pero CalcuNota se ofrece “tal cual”, y
             puede tener errores o interrupciones. No nos hacemos responsables de decisiones tomadas
-            solo con base en la app: la última palabra la tiene tu expediente oficial de la UTP.
+            solo con base en la app: la última palabra la tiene tu expediente oficial.
           </p>
         </div>
 

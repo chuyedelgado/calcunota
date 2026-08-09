@@ -14,8 +14,9 @@ export default function PrivacidadPage() {
 
       <div className="space-y-8">
         <p className="text-16-medium text-tinta leading-relaxed">
-          CalcuNota es un proyecto operado por <strong>Jesús Delgado</strong>, estudiante de la
-          Universidad Tecnológica de Panamá. Para cualquier consulta sobre tus datos:{" "}
+          CalcuNota es un proyecto personal e independiente, operado por{" "}
+          <strong>Jesús Delgado</strong>, estudiante universitario en Panamá. No está afiliado a
+          ninguna universidad ni respaldado por ellas. Para cualquier consulta sobre tus datos:{" "}
           <a
             href="mailto:car1234da@gmail.com"
             className="font-semibold !text-primary-ink underline underline-offset-2"
@@ -25,8 +26,8 @@ export default function PrivacidadPage() {
           .
         </p>
         <p className="text-16-medium text-tinta leading-relaxed">
-          CalcuNota es una herramienta para estudiantes de la UTP que calcula tu índice y te dice qué
-          notas necesitas. Para eso guardamos algunos datos tuyos. Aquí te decimos exactamente
+          CalcuNota es una herramienta para estudiantes universitarios de Panamá que calcula tu
+          índice y te dice qué notas necesitas. Para eso guardamos algunos datos tuyos. Aquí te decimos exactamente
           cuáles, para qué, y cómo borrarlos. Sin letra chica.
         </p>
 

@@ -26,7 +26,7 @@ const VALORES = [
     ),
   },
   {
-    titulo: "Las reglas de la UTP",
+    titulo: "Las reglas de tu universidad",
     texto: "Materias fundamentales, la D que se borra al repetir, la F que arrastra créditos.",
     icono: (
       <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" className="w-5 h-5">
@@ -104,10 +104,10 @@ export default async function Home() {
             </span>
           </h1>
           <p className="text-16-medium !text-black-300 mt-5 max-w-xl mx-auto leading-relaxed">
-            CalcuNota es una herramienta gratuita para estudiantes de la{" "}
-            <strong className="font-semibold text-tinta">Universidad Tecnológica de Panamá (UTP)</strong>.
-            Calcula tu índice académico, proyecta qué notas necesitas para alcanzar tu objetivo y lleva
-            el seguimiento de tu avance de carrera.
+            CalcuNota es una herramienta gratuita para{" "}
+            <strong className="font-semibold text-tinta">estudiantes universitarios de Panamá</strong>. Calcula tu
+            índice académico, proyecta qué notas necesitas para alcanzar tu objetivo y lleva el
+            seguimiento de tu avance de carrera.
           </p>
           <p className="text-16-medium !text-black-300 mt-3 max-w-lg mx-auto">
             Pon tus notas y mira al instante qué necesitas en lo que te falta. En menos de un minuto,
