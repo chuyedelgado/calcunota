@@ -15,6 +15,7 @@ import {
 } from "@/lib/calculos";
 import { nombreProfesor } from "@/lib/texto";
 import { validarNombreProfesor } from "@/lib/profesor";
+import { validarEstructuraEsquema } from "@/lib/esquema";
 import type { SeccionData } from "./tipos";
 
 async function perfilDeSesion() {
@@ -216,24 +217,11 @@ export async function guardarEsquema(
   });
   if (!curso || curso.perfilId !== perfil.id) return { ok: false, error: "No encontrado." };
 
-  // Validación de estructura y porcentajes.
-  if (secciones.length === 0) return { ok: false, error: "Agrega al menos una sección." };
-  for (const s of secciones) {
-    if (!s.nombre.trim()) return { ok: false, error: "Cada sección necesita un nombre." };
-    if (!(s.porcentaje > 0)) return { ok: false, error: "Los porcentajes deben ser mayores que 0." };
-    const subs = s.subsecciones ?? [];
-    if (subs.length > 0) {
-      for (const x of subs) {
-        if (!x.nombre.trim()) return { ok: false, error: "Cada subsección necesita un nombre." };
-        if (!(x.porcentaje > 0)) return { ok: false, error: "Los porcentajes de subsecciones deben ser mayores que 0." };
-        if (!Number.isInteger(x.cantidad) || x.cantidad < 1) {
-          return { ok: false, error: "La cantidad de notas debe ser un entero mayor o igual a 1." };
-        }
-      }
-    } else if (!Number.isInteger(s.cantidad) || s.cantidad < 1) {
-      return { ok: false, error: "La cantidad de notas debe ser un entero mayor o igual a 1." };
-    }
-  }
+  // Límites y forma del esquema (lib/esquema.ts). Se valida AQUÍ y no solo en la
+  // interfaz: esta acción es un endpoint público y el cliente puede mandar lo
+  // que quiera.
+  const errorEstructura = validarEstructuraEsquema(secciones);
+  if (errorEstructura) return { ok: false, error: errorEstructura };
   const v = validarSecciones(esquemaAEval(secciones));
   if (!v.valido) {
     if (v.subseccionesInvalidas.length > 0) {

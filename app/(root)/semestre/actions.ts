@@ -14,6 +14,7 @@ import {
 import { calcularIndiceDesdeCursos } from "@/lib/indice";
 import { nombreProfesor } from "@/lib/texto";
 import { validarNombreProfesor } from "@/lib/profesor";
+import { validarEstructuraEsquema } from "@/lib/esquema";
 import { parseTipoPeriodo } from "./periodo";
 
 export type EstadoCrearCurso = { error?: string };
@@ -106,33 +107,11 @@ export async function crearCurso(
     } catch {
       return { error: "El esquema de evaluación no es válido." };
     }
-    if (!Array.isArray(filas) || filas.length === 0) {
-      return { error: "Agrega al menos una sección de evaluación." };
-    }
-    for (const f of filas) {
-      if (!f || typeof f.nombre !== "string" || !f.nombre.trim()) {
-        return { error: "Cada sección necesita un nombre." };
-      }
-      if (!Number.isFinite(f.porcentaje) || f.porcentaje <= 0) {
-        return { error: "Los porcentajes deben ser mayores que 0." };
-      }
-      const subs = Array.isArray(f.subsecciones) ? f.subsecciones : [];
-      if (subs.length > 0) {
-        for (const sub of subs) {
-          if (!sub || typeof sub.nombre !== "string" || !sub.nombre.trim()) {
-            return { error: "Cada subsección necesita un nombre." };
-          }
-          if (!Number.isFinite(sub.porcentaje) || sub.porcentaje <= 0) {
-            return { error: "Los porcentajes de las subsecciones deben ser mayores que 0." };
-          }
-          if (!Number.isInteger(sub.cantidad) || sub.cantidad < 1) {
-            return { error: "La cantidad de notas debe ser un entero mayor o igual a 1." };
-          }
-        }
-      } else if (!Number.isInteger(f.cantidad) || f.cantidad < 1) {
-        return { error: "La cantidad de notas debe ser un entero mayor o igual a 1." };
-      }
-    }
+    // Límites y forma del esquema (lib/esquema.ts). Se valida AQUÍ y no solo en
+    // la interfaz: esta acción es un endpoint público y el cliente puede mandar
+    // lo que quiera.
+    const errorEstructura = validarEstructuraEsquema(filas);
+    if (errorEstructura) return { error: errorEstructura };
     const v = validarSecciones(filasAEval(filas));
     if (!v.valido) {
       if (v.subseccionesInvalidas.length > 0) {

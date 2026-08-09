@@ -2,6 +2,7 @@
 
 import { useRef } from "react";
 import { validarSecciones } from "@/lib/calculos";
+import { LIMITES_ESQUEMA, validarEstructuraEsquema, seccionesMuyPesadas } from "@/lib/esquema";
 import {
   borradorAEval,
   esGrupo,
@@ -32,6 +33,11 @@ export default function EditorSecciones({
 
   const validacion = validarSecciones(borradorAEval(secciones));
   const subInvalidas = new Set(validacion.subseccionesInvalidas.map((x) => x.nombre.trim()));
+  // Mismos límites que aplica el servidor (lib/esquema.ts): aquí se enseñan
+  // mientras se escribe, allí se hacen cumplir.
+  const errorEstructura = validarEstructuraEsquema(secciones);
+  const pesadas = seccionesMuyPesadas(secciones);
+  const tope = secciones.length >= LIMITES_ESQUEMA.MAX_SECCIONES;
 
   function setSeccion(i: number, cambio: Partial<BorradorSeccion>) {
     onChange(secciones.map((s, idx) => (idx === i ? { ...s, ...cambio } : s)));
@@ -40,6 +46,7 @@ export default function EditorSecciones({
     onChange(secciones.filter((_, idx) => idx !== i));
   }
   function agregarSeccion() {
+    if (secciones.length >= LIMITES_ESQUEMA.MAX_SECCIONES) return;
     onChange([...secciones, { id: nuevoId(), nombre: "", porcentaje: 0, cantidad: 1 }]);
   }
   function activarGrupo(i: number, activar: boolean) {
@@ -63,8 +70,9 @@ export default function EditorSecciones({
     setSeccion(i, { subsecciones: subs });
   }
   function agregarSub(i: number) {
-    const subs = [...(secciones[i].subsecciones ?? []), { id: nuevoId(), nombre: "", porcentaje: 0, cantidad: 1 }];
-    setSeccion(i, { subsecciones: subs });
+    const actuales = secciones[i].subsecciones ?? [];
+    if (actuales.length >= LIMITES_ESQUEMA.MAX_SUBSECCIONES) return;
+    setSeccion(i, { subsecciones: [...actuales, { id: nuevoId(), nombre: "", porcentaje: 0, cantidad: 1 }] });
   }
   function quitarSub(i: number, j: number) {
     const subs = (secciones[i].subsecciones ?? []).filter((_, idx) => idx !== j);
@@ -92,6 +100,7 @@ export default function EditorSecciones({
                   className={campo}
                   value={s.nombre}
                   placeholder="Nombre"
+                  maxLength={LIMITES_ESQUEMA.NOMBRE_MAX}
                   aria-label={`Nombre de la sección ${i + 1}`}
                   onChange={(e) => setSeccion(i, { nombre: e.target.value })}
                 />
@@ -102,7 +111,8 @@ export default function EditorSecciones({
                   type="number"
                   className={`${campo} text-center tabular-nums`}
                   value={s.porcentaje}
-                  min={0}
+                  min={LIMITES_ESQUEMA.PORCENTAJE_MIN}
+                  max={LIMITES_ESQUEMA.PORCENTAJE_MAX}
                   step={1}
                   aria-label={`Peso de ${s.nombre || `sección ${i + 1}`} sobre la materia`}
                   onChange={(e) => setSeccion(i, { porcentaje: Number(e.target.value) })}
@@ -138,7 +148,8 @@ export default function EditorSecciones({
                   type="number"
                   className={`${campo} w-20 text-center tabular-nums`}
                   value={s.cantidad}
-                  min={1}
+                  min={LIMITES_ESQUEMA.CANTIDAD_MIN}
+                  max={LIMITES_ESQUEMA.CANTIDAD_MAX}
                   step={1}
                   aria-label={`Cantidad de notas en ${s.nombre || `sección ${i + 1}`}`}
                   onChange={(e) => setSeccion(i, { cantidad: Number(e.target.value) })}
@@ -176,6 +187,7 @@ export default function EditorSecciones({
                             className={campo}
                             value={x.nombre}
                             placeholder={`Subsección ${j + 1}`}
+                            maxLength={LIMITES_ESQUEMA.NOMBRE_MAX}
                             aria-label={`Nombre de la subsección ${j + 1}`}
                             onChange={(e) => setSub(i, j, { nombre: e.target.value })}
                           />
@@ -185,7 +197,8 @@ export default function EditorSecciones({
                             type="number"
                             className={`${campo} text-center tabular-nums`}
                             value={x.porcentaje}
-                            min={0}
+                            min={LIMITES_ESQUEMA.PORCENTAJE_MIN}
+                            max={LIMITES_ESQUEMA.PORCENTAJE_MAX}
                             step={1}
                             aria-label={`Peso relativo de ${x.nombre || `subsección ${j + 1}`}`}
                             onChange={(e) => setSub(i, j, { porcentaje: Number(e.target.value) })}
@@ -196,7 +209,8 @@ export default function EditorSecciones({
                             type="number"
                             className={`${campo} text-center tabular-nums`}
                             value={x.cantidad}
-                            min={1}
+                            min={LIMITES_ESQUEMA.CANTIDAD_MIN}
+                            max={LIMITES_ESQUEMA.CANTIDAD_MAX}
                             step={1}
                             aria-label={`Notas de ${x.nombre || `subsección ${j + 1}`}`}
                             onChange={(e) => setSub(i, j, { cantidad: Number(e.target.value) })}
@@ -245,9 +259,12 @@ export default function EditorSecciones({
         <button
           type="button"
           onClick={agregarSeccion}
-          className="text-16-medium !text-primary-ink font-semibold underline"
+          disabled={tope}
+          className={`text-16-medium font-semibold underline ${
+            tope ? "!text-black-300 cursor-not-allowed no-underline" : "!text-primary-ink"
+          }`}
         >
-          + Agregar sección
+          {tope ? `Máximo ${LIMITES_ESQUEMA.MAX_SECCIONES} secciones` : "+ Agregar sección"}
         </button>
         <button
           type="button"
@@ -257,6 +274,24 @@ export default function EditorSecciones({
           Usar plantilla “Materia con laboratorio”
         </button>
       </div>
+
+      {/* Límites del esquema: el mensaje dice qué está mal Y cuál es el límite,
+          para que se pueda corregir sin adivinar. */}
+      {errorEstructura && (
+        <p className="text-16-medium font-semibold !text-rojo-fuerte" role="alert">
+          {errorEstructura}
+        </p>
+      )}
+
+      {/* Concentración: aviso, no error. Hay materias donde el semestral vale
+          de verdad más de la mitad, así que no se bloquea el guardado. */}
+      {pesadas.length > 0 && (
+        <p className="text-14-normal !text-ambar-fuerte">
+          ⚠ {pesadas.map((p) => `“${p.nombre.trim() || "sin nombre"}” (${p.porcentaje}%)`).join(", ")}{" "}
+          {pesadas.length === 1 ? "concentra" : "concentran"} más del {LIMITES_ESQUEMA.AVISO_CONCENTRACION}% de la
+          nota. Es válido, pero revisa que sea así en tu materia.
+        </p>
+      )}
 
       {/* Feedback global de la suma principal */}
       <p
