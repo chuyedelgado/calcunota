@@ -54,6 +54,15 @@ describe("mecanismo 3: diccionario de alias", () => {
     expect(aliasDeMateria("Materia Inventada Que No Existe")).toBe("");
   });
 
+  it("las notas de procedencia del JSON no se toman por materias", () => {
+    // El fichero lleva claves "_procedencia" y "_como_editar" para que dentro de
+    // seis meses se sepa de qué plan salió cada tanda. El cargador las ignora.
+    const claves = Object.keys(DICCIONARIO as Record<string, string>);
+    expect(claves.some((c) => c.startsWith("_"))).toBe(true);
+    expect(cantidadDeAlias()).toBe(claves.filter((c) => !c.startsWith("_")).length);
+    expect(aliasDeMateria("_procedencia")).toBe("");
+  });
+
   it("busca la clave sin depender de tildes ni mayúsculas", () => {
     expect(aliasDeMateria("CALCULO I")).toContain("calculo dif");
   });
@@ -81,6 +90,7 @@ describe("mecanismo 3: diccionario de alias", () => {
     // 25 y el resultado es el mismo. Por eso aquí solo se vigila la sigla.
     const choques: string[] = [];
     for (const [nombre, apodos] of Object.entries(DICCIONARIO as Record<string, string>)) {
+      if (nombre.startsWith("_")) continue; // nota de procedencia, no una materia
       const sigla = siglas(nombre).toLowerCase();
       for (const apodo of apodos.split(" ").filter(Boolean)) {
         if (apodo === sigla) choques.push(`"${apodo}" es la sigla de "${nombre}"`);

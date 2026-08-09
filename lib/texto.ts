@@ -160,6 +160,21 @@ export function buscar<T>(
   return items
     .map((item) => {
       const nombre = texto(item);
+      const q = normalizar(consulta).replace(/\s+/g, "");
+
+      // ORDEN IMPORTANTE: la sigla exacta se evalúa ANTES que nada, incluso
+      // antes de la relevancia por nombre.
+      //
+      // Razón: una sigla de 3 letras puede aparecer DENTRO de otra palabra.
+      // Escribir "EDO" debe dar "Ecuaciones Diferenciales Ordinarias", no
+      // "Formación de EmprenDEDOres" —que contiene "edo" y puntuaría 40 por
+      // relevancia normal—. Y si un alias repitiera la sigla, también le
+      // ganaría. Resolviendo la sigla primero, ninguna de las dos cosas puede
+      // desplazar a la materia correcta.
+      if (q.length >= 2 && siglas(nombre).toLowerCase() === q) {
+        return { item, r: 110 };
+      }
+
       let r = relevancia(nombre, consulta);
 
       if (r === 0 && alias) {
@@ -169,13 +184,8 @@ export function buscar<T>(
         if (extra && relevancia(extra, consulta) > 0) r = 30;
       }
 
-      if (r === 0) {
-        const q = normalizar(consulta).replace(/\s+/g, "");
-        if (q.length >= 3 && siglas(nombre).toLowerCase() === q) {
-          r = 70; // sigla exacta: señal muy fuerte
-        } else if (coincidePorPrefijos(nombre, consulta)) {
-          r = 25;
-        }
+      if (r === 0 && coincidePorPrefijos(nombre, consulta)) {
+        r = 25;
       }
 
       return { item, r };

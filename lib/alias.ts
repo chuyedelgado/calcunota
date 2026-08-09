@@ -24,11 +24,17 @@
 import aliasCrudos from "./alias-materias.json";
 import { normalizar } from "./texto";
 
+// Las claves que empiezan por guion bajo son notas del propio fichero (de qué
+// plan y de qué fecha salió cada tanda), no materias. JSON no admite
+// comentarios, y la procedencia hay que poder leerla dentro del archivo: dentro
+// de seis meses, cuando una clave no case con ningún plan vigente, lo primero
+// que se pregunta es de dónde salió.
+const esNota = (clave: string) => clave.startsWith("_");
+
 const POR_NOMBRE = new Map<string, string>(
-  Object.entries(aliasCrudos as Record<string, string>).map(([nombre, apodos]) => [
-    normalizar(nombre),
-    apodos,
-  ]),
+  Object.entries(aliasCrudos as Record<string, string>)
+    .filter(([clave]) => !esNota(clave))
+    .map(([nombre, apodos]) => [normalizar(nombre), apodos]),
 );
 
 /**
