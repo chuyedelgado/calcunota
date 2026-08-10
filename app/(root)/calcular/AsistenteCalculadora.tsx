@@ -22,6 +22,11 @@ import {
   type NotaUI,
   type SeccionUI,
 } from "@/components/calculadora/tipos";
+import {
+  LIMITES_ESQUEMA,
+  seccionesMuyPesadas,
+  validarEstructuraEsquema,
+} from "@/lib/esquema";
 import { buscar as buscarTexto, normalizar } from "@/lib/texto";
 import { iniciarSesion } from "../nav-actions";
 import { buscarMateriasPublico, buscarProfesoresPublico } from "./actions";
@@ -335,8 +340,17 @@ export default function AsistenteCalculadora({ universidades }: { universidades:
   const nombres = secciones.map((s) => s.nombre);
   const porcentajes = secciones.map((s) => s.porcentaje);
   const validacion = validarSecciones(toEval(secciones));
+  // Mismos límites que aplica el servidor en crearCurso y guardarEsquema
+  // (lib/esquema.ts). Aquí no hay Server Action que persista —el esquema viaja
+  // por localStorage hasta /semestre/agregar—, pero sin esto el visitante podía
+  // armar un esquema imposible y enterarse solo DESPUÉS de registrarse, cuando
+  // el servidor lo rechazaba. El límite tiene que estar donde se construye.
+  const errorEstructura = validarEstructuraEsquema(secciones);
+  const pesadas = seccionesMuyPesadas(secciones);
+  const topeSecciones = secciones.length >= LIMITES_ESQUEMA.MAX_SECCIONES;
   const esquemaOk =
     validacion.valido &&
+    !errorEstructura &&
     secciones.length > 0 &&
     secciones.every((s) =>
       s.nombre.trim() &&
@@ -352,7 +366,10 @@ export default function AsistenteCalculadora({ universidades }: { universidades:
     setSecciones((prev) => prev.map((s, idx) => (idx === i ? { ...s, nombre } : s)));
   }
   function setCantidad(i: number, cRaw: number) {
-    const c = Math.max(1, Math.min(10, Math.round(cRaw)));
+    const c = Math.max(
+      LIMITES_ESQUEMA.CANTIDAD_MIN,
+      Math.min(LIMITES_ESQUEMA.CANTIDAD_MAX, Math.round(cRaw)),
+    );
     setSecciones((prev) =>
       prev.map((s, idx) => {
         if (idx !== i) return s;
@@ -371,6 +388,7 @@ export default function AsistenteCalculadora({ universidades }: { universidades:
     );
   }
   function agregarSeccion() {
+    if (secciones.length >= LIMITES_ESQUEMA.MAX_SECCIONES) return;
     setSecciones((prev) => {
       const id = `s${prev.length + 1}-${Math.round(performance.now())}`;
       const nueva: SeccionUI = {
@@ -450,7 +468,10 @@ export default function AsistenteCalculadora({ universidades }: { universidades:
     mapSub(i, (subs) => subs.map((x, idx) => (idx === j ? { ...x, ...cambio } : x)));
   }
   function setSubCantidad(i: number, j: number, cRaw: number) {
-    const c = Math.max(1, Math.min(10, Math.round(cRaw)));
+    const c = Math.max(
+      LIMITES_ESQUEMA.CANTIDAD_MIN,
+      Math.min(LIMITES_ESQUEMA.CANTIDAD_MAX, Math.round(cRaw)),
+    );
     mapSub(i, (subs) =>
       subs.map((x, idx) => {
         if (idx !== j) return x;
@@ -466,6 +487,7 @@ export default function AsistenteCalculadora({ universidades }: { universidades:
   }
   function agregarSub(i: number) {
     mapSub(i, (subs) => {
+      if (subs.length >= LIMITES_ESQUEMA.MAX_SUBSECCIONES) return subs;
       const id = `${secciones[i].id}-${subs.length + 1}-${Math.round(performance.now())}`;
       return [...subs, { id, nombre: "", porcentaje: 0, cantidad: 1, orden: subs.length + 1, notas: notasVaciasUI(id, 1) }];
     });
@@ -613,6 +635,7 @@ export default function AsistenteCalculadora({ universidades }: { universidades:
                       <input
                         className={campo}
                         value={s.nombre}
+                        maxLength={LIMITES_ESQUEMA.NOMBRE_MAX}
                         placeholder={`Sección ${i + 1}`}
                         aria-label={`Nombre de la sección ${i + 1}`}
                         onChange={(e) => setNombre(i, e.target.value)}
@@ -644,8 +667,8 @@ export default function AsistenteCalculadora({ universidades }: { universidades:
                         <span className="text-14-normal !text-black-300 w-24 shrink-0">Evaluaciones</span>
                         <input
                           type="range"
-                          min={1}
-                          max={10}
+                          min={LIMITES_ESQUEMA.CANTIDAD_MIN}
+                          max={LIMITES_ESQUEMA.CANTIDAD_MAX}
                           value={s.cantidad}
                           onChange={(e) => setCantidad(i, Number(e.target.value))}
                           aria-label={`Cantidad de evaluaciones en ${s.nombre || `sección ${i + 1}`}`}
@@ -677,6 +700,7 @@ export default function AsistenteCalculadora({ universidades }: { universidades:
                                 <input
                                   className={campo}
                                   value={x.nombre}
+                                  maxLength={LIMITES_ESQUEMA.NOMBRE_MAX}
                                   placeholder={`Subsección ${j + 1}`}
                                   aria-label={`Nombre de la subsección ${j + 1}`}
                                   onChange={(e) => setSubCampo(i, j, { nombre: e.target.value })}
@@ -685,7 +709,8 @@ export default function AsistenteCalculadora({ universidades }: { universidades:
                                   type="number"
                                   className="w-16 shrink-0 border border-borde rounded-lg px-2 py-2 text-center tabular-nums focus:outline-none focus:ring-2 focus:ring-primary/40"
                                   value={x.porcentaje}
-                                  min={0}
+                                  min={LIMITES_ESQUEMA.PORCENTAJE_MIN}
+                                  max={LIMITES_ESQUEMA.PORCENTAJE_MAX}
                                   step={1}
                                   aria-label={`Peso relativo de ${x.nombre || `subsección ${j + 1}`}`}
                                   onChange={(e) => setSubCampo(i, j, { porcentaje: Number(e.target.value) })}
@@ -703,8 +728,8 @@ export default function AsistenteCalculadora({ universidades }: { universidades:
                                 <span className="text-14-normal !text-black-300 w-24 shrink-0">Evaluaciones</span>
                                 <input
                                   type="range"
-                                  min={1}
-                                  max={10}
+                                  min={LIMITES_ESQUEMA.CANTIDAD_MIN}
+                                  max={LIMITES_ESQUEMA.CANTIDAD_MAX}
                                   value={x.cantidad}
                                   onChange={(e) => setSubCantidad(i, j, Number(e.target.value))}
                                   aria-label={`Cantidad de evaluaciones en ${x.nombre || `subsección ${j + 1}`}`}
@@ -722,9 +747,16 @@ export default function AsistenteCalculadora({ universidades }: { universidades:
                           <button
                             type="button"
                             onClick={() => agregarSub(i)}
-                            className="text-14-normal !text-primary-ink font-semibold underline"
+                            disabled={subs.length >= LIMITES_ESQUEMA.MAX_SUBSECCIONES}
+                            className={`text-14-normal font-semibold underline ${
+                              subs.length >= LIMITES_ESQUEMA.MAX_SUBSECCIONES
+                                ? "!text-black-300 cursor-not-allowed no-underline"
+                                : "!text-primary-ink"
+                            }`}
                           >
-                            + Agregar subsección
+                            {subs.length >= LIMITES_ESQUEMA.MAX_SUBSECCIONES
+                              ? `Máximo ${LIMITES_ESQUEMA.MAX_SUBSECCIONES} subsecciones`
+                              : "+ Agregar subsección"}
                           </button>
                           <span
                             className={`text-14-normal font-semibold tabular-nums ${
@@ -743,9 +775,14 @@ export default function AsistenteCalculadora({ universidades }: { universidades:
                 <button
                   type="button"
                   onClick={agregarSeccion}
-                  className="text-16-medium !text-primary-ink font-semibold underline"
+                  disabled={topeSecciones}
+                  className={`text-16-medium font-semibold underline ${
+                    topeSecciones ? "!text-black-300 cursor-not-allowed no-underline" : "!text-primary-ink"
+                  }`}
                 >
-                  + Agregar sección
+                  {topeSecciones
+                    ? `Máximo ${LIMITES_ESQUEMA.MAX_SECCIONES} secciones`
+                    : "+ Agregar sección"}
                 </button>
                 <button
                   type="button"
@@ -756,6 +793,25 @@ export default function AsistenteCalculadora({ universidades }: { universidades:
                 </button>
               </div>
             </div>
+
+            {/* Límites del esquema: el mensaje dice qué está mal Y cuál es el
+                límite, para poder corregir sin adivinar. */}
+            {errorEstructura && (
+              <p className="text-16-medium font-semibold !text-rojo-fuerte" role="alert">
+                {errorEstructura}
+              </p>
+            )}
+
+            {/* Concentración: aviso, no error. Hay materias donde el semestral
+                vale de verdad más de la mitad, así que no se bloquea. */}
+            {pesadas.length > 0 && (
+              <p className="text-14-normal !text-ambar-fuerte">
+                ⚠ {pesadas.map((p) => `“${p.nombre.trim() || "sin nombre"}” (${p.porcentaje}%)`).join(", ")}{" "}
+                {pesadas.length === 1 ? "concentra" : "concentran"} más del{" "}
+                {LIMITES_ESQUEMA.AVISO_CONCENTRACION}% de la nota. Es válido, pero revisa que sea así en
+                tu materia.
+              </p>
+            )}
 
             {!validacion.valido && (
               <p className="text-14-normal !text-rojo-fuerte">

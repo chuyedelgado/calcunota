@@ -7,6 +7,7 @@ import {
   validarEstructuraEsquema,
   seccionesMuyPesadas,
 } from "./esquema";
+import { plantillaConLaboratorio, plantillaInicial } from "../components/calculadora/tipos";
 
 const hoja = (nombre: string, porcentaje: number, cantidad = 1) => ({ nombre, porcentaje, cantidad });
 
@@ -159,5 +160,19 @@ describe("seccionesMuyPesadas", () => {
 
   it("no avisa justo en el umbral", () => {
     expect(seccionesMuyPesadas([{ nombre: "X", porcentaje: LIMITES_ESQUEMA.AVISO_CONCENTRACION }])).toHaveLength(0);
+  });
+});
+
+// Las plantillas que se le sirven al estudiante tienen que pasar el MISMO
+// validador que aplican crearCurso y guardarEsquema. Si alguien cambia una
+// plantilla a algo que el servidor rechaza, el esquema se arma bien en pantalla
+// y explota al guardar; esta prueba lo caza antes.
+describe("las plantillas de partida son esquemas válidos", () => {
+  it("plantilla inicial", () => {
+    expect(validarEstructuraEsquema(plantillaInicial())).toBeNull();
+  });
+
+  it("plantilla con laboratorio", () => {
+    expect(validarEstructuraEsquema(plantillaConLaboratorio())).toBeNull();
   });
 });
