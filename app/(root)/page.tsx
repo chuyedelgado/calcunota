@@ -10,7 +10,6 @@ import {
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { Button } from "@/components/ui/button";
-import { iniciarSesion } from "./nav-actions";
 import Aparece from "./Aparece";
 import {
   MuestraFundamental,
@@ -139,25 +138,10 @@ export default async function Home() {
     redirect("/semestre");
   }
 
+  // El encabezado NO se dibuja aquí: lo pone <Navbar /> desde el layout, que es
+  // el mismo de toda la app. Antes había uno propio y se veían distintos.
   return (
     <div className="min-h-screen">
-      <header className="sticky top-0 z-40 bg-white/85 backdrop-blur-sm border-b border-hairline">
-        <div className="max-w-5xl mx-auto px-5 h-14 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2 font-extrabold text-tinta tracking-tight">
-            <span className="w-6 h-6 rounded-lg bg-primary shadow-hero" aria-hidden />
-            CalcuNota
-          </Link>
-          <form action={iniciarSesion}>
-            <button
-              type="submit"
-              className="text-16-medium font-semibold !text-primary-ink border border-hairline rounded-full px-4 py-1.5 bg-white hover:border-primary/50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
-            >
-              Iniciar sesión
-            </button>
-          </form>
-        </div>
-      </header>
-
       <main>
         {/* ── 1 · ENCABEZADO ─ OSCURO ─────────────────────────────────────
             El <h1> dice "CalcuNota": es lo que aprobó la verificación de marca
@@ -207,9 +191,6 @@ export default async function Home() {
                     <Link href="/calcular">Calcular mi materia</Link>
                   </Button>
                 </div>
-                <p className="text-16-medium !text-white/85 mt-4">
-                  No pide cuenta para calcular una materia.
-                </p>
               </Aparece>
             </div>
           </section>
