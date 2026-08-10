@@ -15,8 +15,8 @@ import {
 // tamaños parecidos el ojo no encuentra dónde detenerse y todo se lee como una
 // lista plana.
 //
-//   h1 ............ 56 / 92   extrabold   (el nombre)
-//   promesa ....... 24 / 34   bold
+//   h1 ............ 54 / 88   extrabold   (el nombre, a dos tonos)
+//   promesa ....... 28 / 42   extrabold   (el gancho real, no un subtítulo)
 //   propósito ..... 18 / 21   normal      (el párrafo que aprobó Google)
 //   título sección  28 / 34   bold        (claramente menor que el h1)
 //   frase gancho .. 24 / 30   extrabold, en ciruela
@@ -32,7 +32,7 @@ import {
 // intercala un TERCER tono (el tinte ciruela) y las secciones no blancas llevan
 // borde arriba y abajo, que es lo que hace visible el corte a 375px.
 //
-//   1 encabezado ... CIRUELA SÓLIDO   ← único bloque de color pleno
+//   1 encabezado ... CIRUELA PROFUNDA  ← degradado + luces, ver .hero-ciruela
 //   2 propósito .... papel
 //   3 el problema .. tinte ciruela + borde
 //   4 qué hace ..... papel
@@ -40,8 +40,8 @@ import {
 //   6 privacidad ... papel (tarjeta con borde propio)
 //   7 cierre ....... crema + borde
 //
-// El cierre NO va en ciruela: con el encabezado en color pleno, dos bloques del
-// mismo tono se anulan entre sí. Allí el botón vuelve al ciruela normal.
+// El cierre NO va en ciruela: el encabezado ya es el bloque oscuro de la página
+// y repetirlo abajo anularía a los dos. Allí el botón vuelve al ciruela normal.
 
 const EJEMPLOS = [
   {
@@ -133,7 +133,11 @@ export default async function Home() {
       </header>
 
       <main>
-        {/* ── 1 · ENCABEZADO ─ CIRUELA SÓLIDO ─────────────────────────────
+        {/* ── 1 · ENCABEZADO ─ CIRUELA CON PROFUNDIDAD ────────────────────
+            El fondo NO es color plano: es degradado + dos manchas de luz + un
+            grano finísimo, todo en `.hero-ciruela` (globals.css), donde están
+            también los tonos y las cuentas de contraste.
+
             El <h1> dice "CalcuNota": es lo que aprobó la verificación de marca
             de Google y no se toca. El párrafo de propósito TAMPOCO se elimina
             —también lo aprobaron— pero baja a la sección 2: entre el titular y
@@ -143,42 +147,63 @@ export default async function Home() {
             Orden deliberado: etiqueta → nombre → promesa → BOTÓN. El botón va
             pegado al titular porque es la única acción de este bloque.
 
-            Contraste sobre ciruela #834D6B: papel 6.48:1, blanco al 85% 5.21:1.
-            Los dos pasan AA para texto normal. Por debajo del 85% NO baja. */}
-        <section className="bg-primary">
-          <div className="max-w-3xl mx-auto px-5 text-center pt-10 pb-14 sm:pt-20 sm:pb-24">
-            <Aparece>
-              <Etiqueta claro>Gratis · sin registrarte</Etiqueta>
-              <h1 className="mt-4 text-balance">
-                <span className="block text-[56px] sm:text-[92px] font-extrabold leading-[0.95] tracking-[-0.03em] !text-white">
-                  CalcuNota
-                </span>
-                <span className="block text-[24px] sm:text-[34px] font-bold leading-tight tracking-tight !text-white mt-3">
-                  ¿Vas a pasar la materia?
-                </span>
-              </h1>
-              <div className="mt-8">
-                {/* Botón invertido: el primario es ciruela y sobre ciruela
-                    desaparecería. Papel con texto ciruela oscura da 10.5:1.
+            El envoltorio en papel es necesario: al redondear las esquinas de
+            abajo se ve el fondo de DETRÁS, y tiene que ser el mismo blanco de la
+            sección siguiente, no el crema del <body>. */}
+        <div className="bg-superficie">
+          <section className="hero-ciruela overflow-hidden rounded-b-[40px] sm:rounded-b-[72px] shadow-[0_30px_60px_-40px_rgba(51,25,42,0.75)]">
+            <div className="max-w-3xl mx-auto px-5 text-center pt-10 sm:pt-20">
+              <Aparece>
+                <Etiqueta claro>Gratis · sin registrarte</Etiqueta>
+                {/* Dos tonos siguiendo la división del logotipo (logo.png parte
+                    "Calcu" de "Nota"). Allí es azul y negro, de antes del
+                    sistema ciruela; aquí la división se conserva con los colores
+                    que sí son del sistema. */}
+                <h1 className="mt-4 text-balance">
+                  <span className="block text-[54px] sm:text-[88px] font-extrabold leading-[0.95] tracking-[-0.03em] !text-white">
+                    Calcu<span className="text-[#F5D8E5]">Nota</span>
+                  </span>
+                  {/* La pregunta es el gancho real, no un subtítulo: sube a
+                      extrabold y a un tamaño que aguanta la mirada. */}
+                  <span className="block text-[28px] sm:text-[42px] font-extrabold leading-[1.1] tracking-tight !text-white mt-4">
+                    ¿Vas a pasar la materia?
+                  </span>
+                </h1>
+                <div className="mt-9">
+                  {/* Crema, no blanco puro: el blanco sobre ciruela se recorta
+                      como un parche pegado. La sombra es ancha y difusa para que
+                      flote en vez de estar encajado. Texto ciruela oscura sobre
+                      crema: 9.34:1.
 
-                    `!h-auto` no es adorno: el Button de shadcn trae `h-9`
-                    (36 px fijos) y con `box-sizing: border-box` esa altura es
-                    menor que el relleno, así que la caja de contenido se queda
-                    en cero y el texto se desborda del botón. Con la altura en
-                    auto manda el relleno, que es lo que se está ajustando. */}
-                <Button
-                  asChild
-                  className="!h-auto rounded-2xl bg-superficie !text-primary-ink font-work-sans font-semibold text-[24px] sm:text-[30px] px-8 py-5 sm:px-12 sm:py-6 shadow-hero text-center transition-transform duration-200 hover:-translate-y-0.5 w-full sm:w-auto"
-                >
-                  <Link href="/calcular">Calcular mi materia</Link>
-                </Button>
+                      `!h-auto` no es adorno: el Button de shadcn trae `h-9`
+                      (36 px fijos) y con `box-sizing: border-box` esa altura es
+                      menor que el relleno, así que la caja de contenido se queda
+                      en cero y el texto se desborda del botón. */}
+                  <Button
+                    asChild
+                    className="!h-auto rounded-2xl bg-crema !text-primary-ink font-work-sans font-semibold text-[24px] sm:text-[30px] px-8 py-5 sm:px-12 sm:py-6 shadow-[0_22px_45px_-14px_rgba(28,12,22,0.6)] text-center transition-transform duration-200 hover:-translate-y-0.5 w-full sm:w-auto"
+                  >
+                    <Link href="/calcular">Calcular mi materia</Link>
+                  </Button>
+                </div>
+                <p className="text-16-medium !text-white/85 mt-4">
+                  No pide cuenta para calcular una materia.
+                </p>
+              </Aparece>
+
+              {/* La muestra asoma por el borde de abajo, cortada: sugiere que
+                  hay más y rompe el plano. Va oculta a los lectores de pantalla
+                  porque la misma tarjeta aparece entera —y descrita— en la
+                  sección "Qué hace". */}
+              <div
+                className="mt-10 sm:mt-16 max-w-sm mx-auto h-[158px] sm:h-[186px] overflow-hidden"
+                aria-hidden
+              >
+                <MuestraProyeccion />
               </div>
-              <p className="text-16-medium !text-white/85 mt-4">
-                No pide cuenta para calcular una materia.
-              </p>
-            </Aparece>
-          </div>
-        </section>
+            </div>
+          </section>
+        </div>
 
         {/* ── 2 · QUÉ ES ─ fondo PAPEL ────────────────────────────────────
             El párrafo de propósito de la verificación de marca de Google, en su
