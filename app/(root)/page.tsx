@@ -53,9 +53,15 @@ import {
 // una aparece UNA sola vez: repetir la misma tarjeta a dos pantallas de
 // distancia se lee como un error, no como refuerzo.
 //
-//   encabezado ... la calculadora (el "78")
-//   el problema .. el aviso de fundamental aprobada con D  ← ilustra la cita
+//   qué es ....... la calculadora (el "78")        ← ilustra los tres puntos
+//   el problema .. el aviso de fundamental con D   ← ilustra la cita
 //   qué hace ..... el optimizador de repeticiones
+//
+// El ENCABEZADO no lleva ninguna: titular, promesa y botón, y nada más
+// compitiendo por la atención.
+//
+// Y van en zigzag —muestra a la izquierda, a la derecha, a la izquierda— para
+// que tres secciones seguidas con la misma estructura no se lean como una sola.
 
 /** Los tres puntos del párrafo de propósito, para poder escanearlo. */
 const QUE_ES = [
@@ -167,7 +173,7 @@ export default async function Home() {
             sección siguiente, no el crema del <body>. */}
         <div className="bg-superficie">
           <section className="fondo-profundo fondo-profundo--encabezado rounded-b-[40px] sm:rounded-b-[72px] shadow-[0_30px_60px_-40px_rgba(51,25,42,0.75)]">
-            <div className="max-w-3xl mx-auto px-5 text-center pt-10 pb-[196px] sm:pt-20 sm:pb-[240px]">
+            <div className="max-w-3xl mx-auto px-5 text-center pt-10 pb-20 sm:pt-20 sm:pb-28">
               <Aparece>
                 <Etiqueta claro>Gratis · sin registrarte</Etiqueta>
                 {/* Dos tonos siguiendo la división del logotipo (logo.png parte
@@ -208,34 +214,16 @@ export default async function Home() {
             </div>
           </section>
 
-          {/* La tarjeta va ENTERA y a caballo entre los dos bloques: la mitad de
-              arriba sobre el ciruela y la de abajo sobre el papel. Esa es la
-              diferencia con recortarla por el borde, que se leía como un fallo
-              de recorte en vez de como profundidad.
-
-              Es hermana del <section>, no hija: dentro heredaría el contexto de
-              apilamiento que crea `isolation: isolate` en .fondo-profundo y no
-              podría pintarse por encima de la sección siguiente. */}
-          <div className="relative z-10 px-5 -mt-[168px] sm:-mt-[206px]">
-            <Aparece className="max-w-sm mx-auto">
-              <MuestraProyeccion />
-              <p className="text-14-normal !text-black-300 mt-3 text-center">Datos de ejemplo.</p>
-            </Aparece>
-          </div>
         </div>
 
         {/* ── 2 · QUÉ ES ─ PAPEL ──────────────────────────────────────────
-            Tres puntos con ícono para escanear en tres segundos, y DEBAJO el
-            párrafo de propósito entero y literal: es el texto que aprobó la
-            verificación de marca de Google. Los puntos lo reorganizan, no lo
-            sustituyen. NO CAMBIAR SU TEXTO NI QUITARLO.
-
-            El pt es grande porque tiene que dejar pasar la tarjeta que asoma
-            desde el encabezado. */}
+            Tres puntos con ícono para escanear en tres segundos, la calculadora
+            al lado ilustrando justo eso, y DEBAJO el párrafo de propósito entero
+            y literal: es el texto que aprobó la verificación de marca de Google.
+            Los puntos lo reorganizan, no lo sustituyen. NO CAMBIARLO NI
+            QUITARLO. */}
         <section className="bg-superficie">
-          {/* El pt tiene que dejar pasar la tarjeta que asoma del encabezado; en
-              móvil la tarjeta es más corta, así que ahí el aire sobra. */}
-          <div className="max-w-4xl mx-auto px-5 pt-20 sm:pt-40 pb-14 sm:pb-20">
+          <div className="max-w-5xl mx-auto px-5 py-14 sm:py-24">
             <Aparece className="text-center">
               <Etiqueta>Qué es</Etiqueta>
               <h2 className="text-[28px] sm:text-[34px] font-bold text-tinta tracking-tight mt-3 text-balance">
@@ -243,30 +231,50 @@ export default async function Home() {
               </h2>
             </Aparece>
 
-            <ul className="mt-10 sm:mt-12 grid gap-6 sm:grid-cols-3 sm:gap-8 list-none p-0">
-              {QUE_ES.map((p, i) => {
-                const Icono = p.icono;
-                return (
-                  <li key={p.titulo}>
-                    <Aparece retrasoMs={i * 80}>
-                      <span
-                        className="inline-flex w-11 h-11 rounded-xl bg-primary-100 !text-primary-ink items-center justify-center"
-                        aria-hidden
-                      >
-                        <Icono size={21} strokeWidth={1.75} />
-                      </span>
-                      <p className="text-[20px] font-extrabold text-tinta tracking-tight mt-3">
-                        {p.titulo}
-                      </p>
-                      <p className="text-16-medium !text-black-300 mt-2 leading-relaxed">{p.texto}</p>
-                    </Aparece>
-                  </li>
-                );
-              })}
-            </ul>
+            {/* La muestra va a la IZQUIERDA en escritorio (sm:order-1) para
+                arrancar el zigzag; en móvil se apila detrás de los puntos, que
+                es el orden en que conviene leerlos. */}
+            <div className="mt-10 sm:mt-16 grid gap-10 sm:grid-cols-2 sm:gap-14 sm:items-center">
+              <ul className="space-y-8 list-none p-0 sm:order-2">
+                {QUE_ES.map((p, i) => {
+                  const Icono = p.icono;
+                  return (
+                    <li key={p.titulo}>
+                      <Aparece retrasoMs={i * 80}>
+                        <div className="flex gap-4">
+                          <span
+                            className="inline-flex w-11 h-11 rounded-xl bg-primary-100 !text-primary-ink items-center justify-center shrink-0"
+                            aria-hidden
+                          >
+                            <Icono size={21} strokeWidth={1.75} />
+                          </span>
+                          <div className="min-w-0">
+                            <p className="text-[20px] font-extrabold text-tinta tracking-tight">
+                              {p.titulo}
+                            </p>
+                            <p className="text-16-medium !text-black-300 mt-2 leading-relaxed">
+                              {p.texto}
+                            </p>
+                          </div>
+                        </div>
+                      </Aparece>
+                    </li>
+                  );
+                })}
+              </ul>
+
+              <Aparece retrasoMs={120} className="sm:order-1">
+                <figure className="m-0">
+                  <MuestraProyeccion />
+                  <figcaption className="text-14-normal !text-black-300 mt-3 text-center">
+                    La calculadora, con el objetivo puesto en B. Datos de ejemplo.
+                  </figcaption>
+                </figure>
+              </Aparece>
+            </div>
 
             <Aparece>
-              <p className="text-14-normal !text-black-300 mt-10 sm:mt-12 max-w-2xl mx-auto text-center leading-relaxed border-t border-hairline pt-6">
+              <p className="text-14-normal !text-black-300 mt-12 sm:mt-16 max-w-2xl mx-auto text-center leading-relaxed border-t border-hairline pt-6">
                 CalcuNota es una herramienta gratuita para{" "}
                 <strong className="font-semibold">estudiantes universitarios de Panamá</strong>.
                 Calcula tu índice académico, proyecta qué notas necesitas para alcanzar tu objetivo y
@@ -347,7 +355,8 @@ export default async function Home() {
 
         {/* ── 4 · QUÉ HACE ─ PAPEL ────────────────────────────────────────
             Las tres frases gancho en columna, y al lado la muestra del
-            optimizador de repeticiones. */}
+            optimizador. La muestra vuelve a la izquierda para cerrar el zigzag
+            (qué es → izquierda, el problema → derecha, aquí → izquierda). */}
         <section className="bg-superficie">
           <div className="max-w-5xl mx-auto px-5 py-14 sm:py-24">
             <Aparece className="text-center">
@@ -361,7 +370,7 @@ export default async function Home() {
             </Aparece>
 
             <div className="mt-10 sm:mt-16 grid gap-10 sm:grid-cols-2 sm:gap-14 sm:items-center">
-              <ul className="space-y-8 list-none p-0">
+              <ul className="space-y-8 list-none p-0 sm:order-2">
                 {CAPACIDADES.map((c, i) => {
                   const Icono = c.icono;
                   return (
@@ -389,7 +398,7 @@ export default async function Home() {
                 })}
               </ul>
 
-              <Aparece retrasoMs={120}>
+              <Aparece retrasoMs={120} className="sm:order-1">
                 <figure className="m-0">
                   <MuestraRepeticiones />
                   <figcaption className="text-14-normal !text-black-300 mt-3 text-center">
