@@ -1,6 +1,13 @@
 import Link from "next/link";
+import {
+  Calculator,
+  Crosshair,
+  RefreshCw,
+  ShieldAlert,
+  Target,
+  TrendingUp,
+} from "lucide-react";
 import { redirect } from "next/navigation";
-import { Target, RefreshCw, ShieldAlert } from "lucide-react";
 import { auth } from "@/auth";
 import { Button } from "@/components/ui/button";
 import { iniciarSesion } from "./nav-actions";
@@ -17,9 +24,9 @@ import {
 //
 //   h1 ............ 54 / 88   extrabold   (el nombre, a dos tonos)
 //   promesa ....... 28 / 42   extrabold   (el gancho real, no un subtítulo)
-//   propósito ..... 18 / 21   normal      (el párrafo que aprobó Google)
+//   cita .......... 26 / 36   bold        ("el problema")
 //   título sección  28 / 34   bold        (claramente menor que el h1)
-//   frase gancho .. 24 / 30   extrabold, en ciruela
+//   frase gancho .. 20 / 24   extrabold, en ciruela (o en rosa si va en oscuro)
 //   cuerpo ........ 16        normal
 //   apoyo ......... 14        atenuado
 //
@@ -27,52 +34,65 @@ import {
 // estudiante: los números de las muestras de interfaz siguen en casi-negro,
 // como manda el sistema.
 //
-// SECUENCIA DE FONDOS. El ojo tiene que notar el corte de sección sin leer, y
-// entre papel (#FFFFFF) y crema (#F4F1EB) hay poca diferencia: por eso se
-// intercala un TERCER tono (el tinte ciruela) y las secciones no blancas llevan
-// borde arriba y abajo, que es lo que hace visible el corte a 375px.
+// SECUENCIA DE FONDOS. Tres bloques oscuros repartidos dan el ritmo; entre
+// ellos, claros que se distinguen por tono y por borde (papel y crema se
+// diferencian poco, y a 375px el corte no se nota sin ayuda).
 //
-//   1 encabezado ... CIRUELA PROFUNDA  ← degradado + luces, ver .hero-ciruela
-//   2 propósito .... papel
-//   3 el problema .. tinte ciruela + borde
+//   1 encabezado ... OSCURO   luz arriba-izquierda
+//   2 qué es ....... papel
+//   3 el problema .. OSCURO   luz arriba-derecha, base más cerrada
 //   4 qué hace ..... papel
 //   5 cómo empezar . crema + borde
 //   6 privacidad ... papel (tarjeta con borde propio)
-//   7 cierre ....... crema + borde
+//   7 cierre ....... OSCURO   luz desde abajo, detrás del botón
 //
-// El cierre NO va en ciruela: el encabezado ya es el bloque oscuro de la página
-// y repetirlo abajo anularía a los dos. Allí el botón vuelve al ciruela normal.
+// Ver `.fondo-profundo` en globals.css para los tonos y los contrastes medidos.
+//
+// LAS MUESTRAS DE INTERFAZ VAN REPARTIDAS, UNA POR SECCIÓN. Antes estaban las
+// tres agrupadas en "qué hace" y el resto de la página era texto suelto. Cada
+// una aparece UNA sola vez: repetir la misma tarjeta a dos pantallas de
+// distancia se lee como un error, no como refuerzo.
+//
+//   encabezado ... la calculadora (el "78")
+//   el problema .. el aviso de fundamental aprobada con D  ← ilustra la cita
+//   qué hace ..... el optimizador de repeticiones
 
-const EJEMPLOS = [
+/** Los tres puntos del párrafo de propósito, para poder escanearlo. */
+const QUE_ES = [
   {
-    id: "proyeccion",
-    icono: Target,
-    titulo: "Cuánto necesitas exactamente",
-    frase: "Necesitas 78 en el final para asegurar la B.",
-    texto:
-      "Pones las notas que ya tienes y te dice qué te falta sacar en lo que queda. Sin regla de tres a mano, sin quedarte con la duda.",
-    muestra: <MuestraProyeccion />,
-    pieDeFoto: "La calculadora, con el objetivo puesto en B.",
+    icono: Calculator,
+    titulo: "Calcula tu índice",
+    texto: "Con los créditos de tu propio plan, y contando bien las que repetiste.",
   },
   {
-    id: "repetir",
+    icono: Crosshair,
+    titulo: "Proyecta lo que falta",
+    texto: "Qué notas necesitas en lo que queda para alcanzar el objetivo que te pongas.",
+  },
+  {
+    icono: TrendingUp,
+    titulo: "Sigue tu carrera",
+    texto: "Cuánto llevas del plan, qué te falta y qué te está bloqueando.",
+  },
+];
+
+/** Lo que cambia decisiones. La muestra que acompaña es la de repeticiones. */
+const CAPACIDADES = [
+  {
+    icono: Target,
+    frase: "Necesitas 78 en el final para asegurar la B.",
+    texto: "Pones las notas que ya tienes y te dice qué te falta sacar. Sin regla de tres a mano.",
+  },
+  {
     icono: RefreshCw,
-    titulo: "Qué te conviene repetir",
     frase: "Repetir Cálculo I te sube el índice 0.12.",
     texto:
-      "No todas las repeticiones rinden igual. Repetir una D borra la nota anterior del cálculo; repetir una F la mantiene, así que sube mucho menos. Te lo dice antes de que gastes un semestre.",
-    muestra: <MuestraRepeticiones />,
-    pieDeFoto: "El optimizador de repeticiones.",
+      "No todas las repeticiones rinden igual: repetir una D borra la nota anterior, repetir una F la mantiene.",
   },
   {
-    id: "fundamental",
     icono: ShieldAlert,
-    titulo: "Lo que nadie te avisa a tiempo",
     frase: "Con D en una fundamental avanzas, pero no te gradúas.",
-    texto:
-      "En las materias fundamentales, aprobar con D te deja cursar las que dependen de ella, pero no te deja graduarte. Mucha gente se entera al final. La app te lo dice el día que metes la nota.",
-    muestra: <MuestraFundamental />,
-    pieDeFoto: "El aviso, en la ficha de la materia.",
+    texto: "Te lo dice el día que metes la nota, no al final de la carrera.",
   },
 ];
 
@@ -133,16 +153,11 @@ export default async function Home() {
       </header>
 
       <main>
-        {/* ── 1 · ENCABEZADO ─ CIRUELA CON PROFUNDIDAD ────────────────────
-            El fondo NO es color plano: es degradado + dos manchas de luz + un
-            grano finísimo, todo en `.hero-ciruela` (globals.css), donde están
-            también los tonos y las cuentas de contraste.
-
+        {/* ── 1 · ENCABEZADO ─ OSCURO ─────────────────────────────────────
             El <h1> dice "CalcuNota": es lo que aprobó la verificación de marca
             de Google y no se toca. El párrafo de propósito TAMPOCO se elimina
-            —también lo aprobaron— pero baja a la sección 2: entre el titular y
-            el botón solo estorbaba, y empujaba el botón fuera del primer
-            vistazo.
+            —también lo aprobaron— pero baja a la sección 2, entero, debajo de
+            los tres puntos que lo resumen.
 
             Orden deliberado: etiqueta → nombre → promesa → BOTÓN. El botón va
             pegado al titular porque es la única acción de este bloque.
@@ -151,8 +166,8 @@ export default async function Home() {
             abajo se ve el fondo de DETRÁS, y tiene que ser el mismo blanco de la
             sección siguiente, no el crema del <body>. */}
         <div className="bg-superficie">
-          <section className="hero-ciruela overflow-hidden rounded-b-[40px] sm:rounded-b-[72px] shadow-[0_30px_60px_-40px_rgba(51,25,42,0.75)]">
-            <div className="max-w-3xl mx-auto px-5 text-center pt-10 sm:pt-20">
+          <section className="fondo-profundo fondo-profundo--encabezado rounded-b-[40px] sm:rounded-b-[72px] shadow-[0_30px_60px_-40px_rgba(51,25,42,0.75)]">
+            <div className="max-w-3xl mx-auto px-5 text-center pt-10 pb-[196px] sm:pt-20 sm:pb-[240px]">
               <Aparece>
                 <Etiqueta claro>Gratis · sin registrarte</Etiqueta>
                 {/* Dos tonos siguiendo la división del logotipo (logo.png parte
@@ -190,70 +205,149 @@ export default async function Home() {
                   No pide cuenta para calcular una materia.
                 </p>
               </Aparece>
-
-              {/* La muestra asoma por el borde de abajo, cortada: sugiere que
-                  hay más y rompe el plano. Va oculta a los lectores de pantalla
-                  porque la misma tarjeta aparece entera —y descrita— en la
-                  sección "Qué hace". */}
-              <div
-                className="mt-10 sm:mt-16 max-w-sm mx-auto h-[158px] sm:h-[186px] overflow-hidden"
-                aria-hidden
-              >
-                <MuestraProyeccion />
-              </div>
             </div>
           </section>
+
+          {/* La tarjeta va ENTERA y a caballo entre los dos bloques: la mitad de
+              arriba sobre el ciruela y la de abajo sobre el papel. Esa es la
+              diferencia con recortarla por el borde, que se leía como un fallo
+              de recorte en vez de como profundidad.
+
+              Es hermana del <section>, no hija: dentro heredaría el contexto de
+              apilamiento que crea `isolation: isolate` en .fondo-profundo y no
+              podría pintarse por encima de la sección siguiente. */}
+          <div className="relative z-10 px-5 -mt-[168px] sm:-mt-[206px]">
+            <Aparece className="max-w-sm mx-auto">
+              <MuestraProyeccion />
+              <p className="text-14-normal !text-black-300 mt-3 text-center">Datos de ejemplo.</p>
+            </Aparece>
+          </div>
         </div>
 
-        {/* ── 2 · QUÉ ES ─ fondo PAPEL ────────────────────────────────────
-            El párrafo de propósito de la verificación de marca de Google, en su
-            propio bloque y a tamaño de lectura cómoda. Sigue en la página, sin
-            desplazarse apenas, pero ya no se interpone entre el titular y el
-            botón. NO CAMBIAR SU TEXTO. */}
+        {/* ── 2 · QUÉ ES ─ PAPEL ──────────────────────────────────────────
+            Tres puntos con ícono para escanear en tres segundos, y DEBAJO el
+            párrafo de propósito entero y literal: es el texto que aprobó la
+            verificación de marca de Google. Los puntos lo reorganizan, no lo
+            sustituyen. NO CAMBIAR SU TEXTO NI QUITARLO.
+
+            El pt es grande porque tiene que dejar pasar la tarjeta que asoma
+            desde el encabezado. */}
         <section className="bg-superficie">
-          <div className="max-w-2xl mx-auto px-5 py-12 sm:py-16 text-center">
-            <Aparece>
+          {/* El pt tiene que dejar pasar la tarjeta que asoma del encabezado; en
+              móvil la tarjeta es más corta, así que ahí el aire sobra. */}
+          <div className="max-w-4xl mx-auto px-5 pt-20 sm:pt-40 pb-14 sm:pb-20">
+            <Aparece className="text-center">
               <Etiqueta>Qué es</Etiqueta>
-              <p className="text-[18px] sm:text-[21px] text-tinta mt-4 leading-relaxed">
-                CalcuNota es una herramienta gratuita para{" "}
-                <strong className="font-semibold">estudiantes universitarios de Panamá</strong>. Calcula
-                tu índice académico, proyecta qué notas necesitas para alcanzar tu objetivo y lleva el
-                seguimiento de tu avance de carrera.
-              </p>
+              <h2 className="text-[28px] sm:text-[34px] font-bold text-tinta tracking-tight mt-3 text-balance">
+                Tu expediente, en números que se entienden
+              </h2>
             </Aparece>
-          </div>
-        </section>
 
-        {/* ── 3 · POR QUÉ EXISTE ─ TINTE CIRUELA ──────────────────────────
-            El tercer tono: ni papel ni crema, así que el corte con las
-            secciones vecinas se ve sin leer. La cita va ALINEADA A LA IZQUIERDA
-            y en grande: rompe la columna centrada que hacía que todo se leyera
-            igual. */}
-        <section className="bg-primary-100 border-y border-primary/25">
-          <div className="max-w-2xl mx-auto px-5 py-14 sm:py-24">
+            <ul className="mt-10 sm:mt-12 grid gap-6 sm:grid-cols-3 sm:gap-8 list-none p-0">
+              {QUE_ES.map((p, i) => {
+                const Icono = p.icono;
+                return (
+                  <li key={p.titulo}>
+                    <Aparece retrasoMs={i * 80}>
+                      <span
+                        className="inline-flex w-11 h-11 rounded-xl bg-primary-100 !text-primary-ink items-center justify-center"
+                        aria-hidden
+                      >
+                        <Icono size={21} strokeWidth={1.75} />
+                      </span>
+                      <p className="text-[20px] font-extrabold text-tinta tracking-tight mt-3">
+                        {p.titulo}
+                      </p>
+                      <p className="text-16-medium !text-black-300 mt-2 leading-relaxed">{p.texto}</p>
+                    </Aparece>
+                  </li>
+                );
+              })}
+            </ul>
+
             <Aparece>
-              <Etiqueta>El problema</Etiqueta>
-              <blockquote className="mt-4 text-[24px] sm:text-[32px] font-bold text-tinta leading-[1.25] tracking-tight text-balance">
-                Vi a compañeros retirar materias que podían aprobar, y aprobar con D materias que
-                después les bloquearon la graduación.
-                <span className="block mt-4 !text-primary-ink">Nadie les había hecho la cuenta.</span>
-              </blockquote>
-              <p className="text-16-medium !text-black-300 mt-6 leading-relaxed max-w-lg">
-                La información existía —estaba en el reglamento y en su historial—, pero repartida y en
-                un formato que nadie se pone a descifrar en semana de parciales. CalcuNota hace esa
-                cuenta por ti, con tus números.
-              </p>
-              <p className="text-14-normal !text-black-300 mt-5 font-semibold">
-                — Jesús, estudiante y autor de la app
+              <p className="text-14-normal !text-black-300 mt-10 sm:mt-12 max-w-2xl mx-auto text-center leading-relaxed border-t border-hairline pt-6">
+                CalcuNota es una herramienta gratuita para{" "}
+                <strong className="font-semibold">estudiantes universitarios de Panamá</strong>.
+                Calcula tu índice académico, proyecta qué notas necesitas para alcanzar tu objetivo y
+                lleva el seguimiento de tu avance de carrera.
               </p>
             </Aparece>
           </div>
         </section>
 
-        {/* ── 4 · QUÉ HACE ─ fondo PAPEL ──────────────────────────────────
-            Texto y muestra LADO A LADO en escritorio, alternando el lado en
-            cada uno; apilados en móvil. Aire generoso ENTRE ejemplos y poco
-            DENTRO de cada uno: eso es lo que los agrupa. */}
+        {/* ── 3 · POR QUÉ EXISTE ─ OSCURO ─────────────────────────────────
+            El fondo ya le da todo el peso; encima, la cita a la izquierda con
+            comillas enormes y muy tenues detrás. Al lado, en escritorio, el
+            aviso de fundamental aprobada con D: es EXACTAMENTE el caso del que
+            habla la cita, no una ilustración genérica. */}
+        <section className="fondo-profundo fondo-profundo--problema">
+          <div className="max-w-5xl mx-auto px-5 py-16 sm:py-28">
+            <div className="grid gap-10 sm:grid-cols-[1.15fr_1fr] sm:gap-14 sm:items-center">
+              <Aparece>
+                <Etiqueta claro>El problema</Etiqueta>
+                <figure className="relative m-0 mt-10">
+                  {/* Comillas decorativas: enormes, casi invisibles, detrás del
+                      texto. Fuera del árbol accesible; la cita ya es un
+                      <blockquote>.
+
+                      Van en SERIE, no en Work Sans: a este tamaño la comilla de
+                      la fuente de la app es un bloque macizo y se lee como un
+                      glifo que no cargó. El desplazamiento negativo se queda
+                      dentro del px-5 del contenedor a propósito: si se saliera,
+                      abriría barra de desplazamiento horizontal en móvil. */}
+                  <span
+                    className="absolute -top-12 -left-2 font-serif text-[160px] leading-none !text-white/[0.09] select-none pointer-events-none"
+                    aria-hidden
+                  >
+                    &ldquo;
+                  </span>
+                  <blockquote className="relative text-[26px] sm:text-[36px] font-bold !text-white leading-[1.2] tracking-tight text-balance">
+                    Vi a compañeros retirar materias que podían aprobar, y aprobar con D materias que
+                    después les bloquearon la graduación.
+                  </blockquote>
+                  {/* La frase que remata va suelta y en el rosa del titular: es
+                      la conclusión, no una línea más de la cita. */}
+                  <p className="relative text-[24px] sm:text-[32px] font-extrabold text-[#F5D8E5] leading-tight tracking-tight mt-5">
+                    Nadie les había hecho la cuenta.
+                  </p>
+                  <figcaption className="relative mt-8 flex items-center gap-3">
+                    <span
+                      className="w-11 h-11 rounded-full bg-white/10 border border-white/25 flex items-center justify-center text-[18px] font-extrabold !text-white shrink-0"
+                      aria-hidden
+                    >
+                      J
+                    </span>
+                    <span>
+                      <span className="block text-16-medium font-semibold !text-white">Jesús</span>
+                      <span className="block text-14-normal !text-white/85">
+                        estudiante y autor de la app
+                      </span>
+                    </span>
+                  </figcaption>
+                </figure>
+                <p className="text-16-medium !text-white/85 mt-8 leading-relaxed max-w-lg">
+                  La información existía —estaba en el reglamento y en su historial—, pero repartida y
+                  en un formato que nadie se pone a descifrar en semana de parciales. CalcuNota hace
+                  esa cuenta por ti, con tus números.
+                </p>
+              </Aparece>
+
+              <Aparece retrasoMs={120}>
+                <figure className="m-0">
+                  <MuestraFundamental />
+                  <figcaption className="text-14-normal !text-white/85 mt-3 text-center">
+                    El aviso que nadie recibió a tiempo. Datos de ejemplo.
+                  </figcaption>
+                </figure>
+              </Aparece>
+            </div>
+          </div>
+        </section>
+
+        {/* ── 4 · QUÉ HACE ─ PAPEL ────────────────────────────────────────
+            Las tres frases gancho en columna, y al lado la muestra del
+            optimizador de repeticiones. */}
         <section className="bg-superficie">
           <div className="max-w-5xl mx-auto px-5 py-14 sm:py-24">
             <Aparece className="text-center">
@@ -266,45 +360,48 @@ export default async function Home() {
               </p>
             </Aparece>
 
-            <div className="mt-12 sm:mt-20 space-y-14 sm:space-y-28">
-              {EJEMPLOS.map((e, i) => {
-                const Icono = e.icono;
-                const invertido = i % 2 === 1;
-                return (
-                  <Aparece key={e.id}>
-                    <div className="grid gap-6 sm:grid-cols-2 sm:items-center sm:gap-12">
-                      <div className={invertido ? "sm:order-2" : undefined}>
-                        <span
-                          className="inline-flex w-10 h-10 rounded-xl bg-primary-100 !text-primary-ink items-center justify-center"
-                          aria-hidden
-                        >
-                          <Icono size={20} strokeWidth={1.75} />
-                        </span>
-                        {/* Frase gancho primero y en ciruela: es lo que convence.
-                            El título de apoyo va debajo, pequeño y atenuado. */}
-                        <p className="text-[24px] sm:text-[30px] font-extrabold !text-primary-ink leading-[1.15] tracking-tight mt-4 text-balance">
-                          {e.frase}
-                        </p>
-                        <p className="text-14-normal !text-black-300 font-semibold uppercase tracking-wide mt-3">
-                          {e.titulo}
-                        </p>
-                        <p className="text-16-medium text-tinta mt-3 leading-relaxed">{e.texto}</p>
-                      </div>
-                      <figure className={`m-0 ${invertido ? "sm:order-1" : ""}`}>
-                        {e.muestra}
-                        <figcaption className="text-14-normal !text-black-300 mt-3 text-center">
-                          {e.pieDeFoto} Datos de ejemplo.
-                        </figcaption>
-                      </figure>
-                    </div>
-                  </Aparece>
-                );
-              })}
+            <div className="mt-10 sm:mt-16 grid gap-10 sm:grid-cols-2 sm:gap-14 sm:items-center">
+              <ul className="space-y-8 list-none p-0">
+                {CAPACIDADES.map((c, i) => {
+                  const Icono = c.icono;
+                  return (
+                    <li key={c.frase}>
+                      <Aparece retrasoMs={i * 80}>
+                        <div className="flex gap-4">
+                          <span
+                            className="inline-flex w-11 h-11 rounded-xl bg-primary-100 !text-primary-ink items-center justify-center shrink-0"
+                            aria-hidden
+                          >
+                            <Icono size={21} strokeWidth={1.75} />
+                          </span>
+                          <div className="min-w-0">
+                            <p className="text-[20px] sm:text-[24px] font-extrabold !text-primary-ink leading-[1.2] tracking-tight text-balance">
+                              {c.frase}
+                            </p>
+                            <p className="text-16-medium !text-black-300 mt-2 leading-relaxed">
+                              {c.texto}
+                            </p>
+                          </div>
+                        </div>
+                      </Aparece>
+                    </li>
+                  );
+                })}
+              </ul>
+
+              <Aparece retrasoMs={120}>
+                <figure className="m-0">
+                  <MuestraRepeticiones />
+                  <figcaption className="text-14-normal !text-black-300 mt-3 text-center">
+                    El optimizador de repeticiones. Datos de ejemplo.
+                  </figcaption>
+                </figure>
+              </Aparece>
             </div>
           </div>
         </section>
 
-        {/* ── 5 · CÓMO EMPEZAR ─ fondo CREMA ──────────────────────────────
+        {/* ── 5 · CÓMO EMPEZAR ─ CREMA ────────────────────────────────────
             Tres pasos EN FILA, cada uno con su número grande y tenue detrás del
             título como ancla visual. El borde es `borde`, no `hairline`: crema
             sobre papel es un salto pequeño y sin él el corte se pierde. */}
@@ -385,29 +482,29 @@ export default async function Home() {
           </div>
         </section>
 
-        {/* ── 7 · CIERRE ─ fondo CREMA ────────────────────────────────────
-            NO va en ciruela: el encabezado ya es el bloque de color pleno de la
-            página y repetirlo aquí anularía a los dos. Aquí el botón vuelve al
-            ciruela normal —el primario de la app— y es lo último que se ve. */}
-        <section className="bg-crema border-t border-borde">
+        {/* ── 7 · CIERRE ─ OSCURO ─────────────────────────────────────────
+            El tercer bloque oscuro. Su luz sube desde abajo, justo detrás del
+            botón, que es lo último que se ve. El botón se invierte a crema por
+            la misma razón que el del encabezado. */}
+        <section className="fondo-profundo fondo-profundo--cierre">
           <div className="max-w-2xl mx-auto px-5 py-16 sm:py-28 text-center">
             <Aparece>
-              <Etiqueta>Empieza aquí</Etiqueta>
-              <h2 className="text-[28px] sm:text-[38px] font-extrabold text-tinta tracking-tight mt-3 text-balance">
+              <Etiqueta claro>Empieza aquí</Etiqueta>
+              <h2 className="text-[28px] sm:text-[38px] font-extrabold !text-white tracking-tight mt-3 text-balance">
                 Haz la cuenta antes de decidir
               </h2>
-              <p className="text-16-medium !text-black-300 mt-4 max-w-md mx-auto leading-relaxed">
+              <p className="text-16-medium !text-white/85 mt-4 max-w-md mx-auto leading-relaxed">
                 Empieza por una materia. Si te sirve, sube tu historial y ve tu carrera completa.
               </p>
               <div className="mt-8">
                 <Button
                   asChild
-                  className="calcular_btn !h-auto !text-[24px] sm:!text-[30px] !px-8 !py-5 sm:!px-12 sm:!py-6 w-full sm:w-auto"
+                  className="!h-auto rounded-2xl bg-crema !text-primary-ink font-work-sans font-semibold text-[24px] sm:text-[30px] px-8 py-5 sm:px-12 sm:py-6 shadow-[0_22px_45px_-14px_rgba(28,12,22,0.6)] text-center transition-transform duration-200 hover:-translate-y-0.5 w-full sm:w-auto"
                 >
                   <Link href="/calcular">Calcular mi materia</Link>
                 </Button>
               </div>
-              <p className="text-14-normal !text-black-300 mt-4">Gratis y sin cuenta.</p>
+              <p className="text-14-normal !text-white/85 mt-4">Gratis y sin cuenta.</p>
             </Aparece>
           </div>
         </section>

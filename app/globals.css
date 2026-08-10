@@ -104,55 +104,79 @@
 }
 
 /* ─────────────────────────────────────────────────────────────────────────
-   ENCABEZADO DE LA LANDING
+   BLOQUES PROFUNDOS DE LA LANDING
 
-   POR QUÉ NO USA EL TOKEN `primary`. El ciruela del sistema (#834D6B) tiene la
+   Son los tres bloques oscuros que dan ritmo a la página: encabezado, "el
+   problema" y el cierre. Comparten estructura —degradado en diagonal + dos
+   manchas de luz difusas + grano finísimo— y cambian el ángulo y la posición de
+   las luces, para que se reconozcan como familia sin ser copias.
+
+   POR QUÉ NO USAN EL TOKEN `primary`. El ciruela del sistema (#834D6B) tiene la
    saturación baja a propósito: es lo que lo separa del rojo semántico. Eso
    funciona en un botón, pero a media pantalla de color plano se lee sucio en
-   vez de elegante. Aquí se compone un fondo más profundo, en tres capas.
+   vez de elegante.
 
    POR QUÉ LOS TONOS VIVEN AQUÍ Y NO EN tailwind.config. Son decorado de la
    portada, no colores del sistema: ninguna pantalla de la aplicación los usa, y
    meterlos en la paleta invitaría a usarlos. La regla de que la ciruela es solo
    para lo interactivo sigue intacta dentro de la app.
 
-   CONTRASTE, medido sobre el fondo renderizado (no calculado a ojo). El píxel
-   más claro que produce la composición es la mancha rosada sobre el extremo
-   claro del degradado: rgb(124,78,102) a 1280px y rgb(126,78,102) a 375px.
-   Sobre ÉL —el peor caso, no el promedio— dan:
+   CONTRASTE, medido sobre cada fondo renderizado (no calculado a ojo): se pinta
+   un div vacío con la clase y se busca su píxel MÁS CLARO, que es el peor caso.
+   Sobre ese píxel, en los tres bloques y tanto a 375px como a 1280px:
 
-       blanco (h1, promesa) ............. 6.69:1
-       blanco al 85% (etiqueta, apoyo) .. 5.35:1
-       rosa #F5D8E5 ("Nota") ............ 5.05:1
+       blanco ....................... >= 6.6:1
+       blanco al 85% ................ >= 5.2:1
+       rosa #F5D8E5 ................. >= 4.9:1
 
    Los tres pasan AA para texto NORMAL, no solo para texto grande. Si se sube la
-   opacidad de las manchas o se aclara la base, hay que volver a medir: basta
-   renderizar un div vacío con esta clase y buscar su píxel más claro.
+   opacidad de las manchas o se aclara una base, hay que volver a medir.
    ───────────────────────────────────────────────────────────────────────── */
-.hero-ciruela {
+.fondo-profundo {
     position: relative;
     isolation: isolate;
-    background:
-        /* 2 · manchas de luz descentradas: son las que dan la sensación de que
-           hay algo detrás. Muy difusas y sin borde perceptible. */
-        radial-gradient(70% 55% at 22% 8%, rgba(230, 175, 205, 0.18), transparent 70%),
-        radial-gradient(60% 50% at 96% 96%, rgba(122, 58, 48, 0.3), transparent 65%),
-        /* 1 · base: ciruela profunda -> ciruela-marrón -> casi negro, en diagonal.
-           Se percibe variación sin que se lea "un degradado". */
-        linear-gradient(155deg, #6a3652 0%, #4a2739 55%, #33192a 100%);
 }
 
-/* 3 · ruido finísimo: quita el aspecto de plástico digital de los degradados.
-   Es un SVG en data: (permitido por `img-src 'self' data:` en la CSP). Al 4% de
-   opacidad y con grano neutro no mueve el contraste de forma apreciable. */
-.hero-ciruela::after {
+/* Grano finísimo: quita el aspecto de plástico digital de los degradados. Es un
+   SVG en data: (permitido por `img-src 'self' data:` en la CSP). Al 4% de
+   opacidad y con grano neutro no mueve el contraste de forma apreciable.
+   `border-radius: inherit` es lo que permite redondear el bloque sin recurrir a
+   overflow-hidden, que recortaría las tarjetas que asoman por el borde. */
+.fondo-profundo::after {
     content: "";
     position: absolute;
     inset: 0;
     z-index: -1;
     pointer-events: none;
     opacity: 0.04;
+    border-radius: inherit;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='r'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23r)'/%3E%3C/svg%3E");
+}
+
+/* Encabezado: la luz entra por arriba a la IZQUIERDA. */
+.fondo-profundo--encabezado {
+    background:
+        radial-gradient(70% 55% at 22% 8%, rgba(230, 175, 205, 0.18), transparent 70%),
+        radial-gradient(60% 50% at 96% 96%, rgba(122, 58, 48, 0.3), transparent 65%),
+        linear-gradient(155deg, #6a3652 0%, #4a2739 55%, #33192a 100%);
+}
+
+/* El problema: la luz entra por arriba a la DERECHA y la base es más cerrada.
+   Es el bloque más sombrío de los tres, y es intencionado: habla del problema. */
+.fondo-profundo--problema {
+    background:
+        radial-gradient(65% 50% at 80% 6%, rgba(230, 175, 205, 0.16), transparent 70%),
+        radial-gradient(55% 45% at 6% 94%, rgba(122, 58, 48, 0.28), transparent 65%),
+        linear-gradient(200deg, #5c2e47 0%, #3d1f31 55%, #2c1524 100%);
+}
+
+/* Cierre: la luz sube desde ABAJO, detrás del botón. Cierra la página con el
+   punto más luminoso al final, no al principio. */
+.fondo-profundo--cierre {
+    background:
+        radial-gradient(80% 60% at 50% 106%, rgba(230, 175, 205, 0.2), transparent 70%),
+        radial-gradient(55% 45% at 92% 4%, rgba(122, 58, 48, 0.26), transparent 65%),
+        linear-gradient(135deg, #4e2840 0%, #5e3049 40%, #301727 100%);
 }
 
 /* Transición corta y sobria entre pasos del asistente. */
