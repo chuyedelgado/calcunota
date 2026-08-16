@@ -272,6 +272,66 @@ Pendiente de verdad:
    Lo que **no** arregla el interruptor: quitar `'unsafe-inline'` de `script-src`
    exige nonces y por tanto `middleware.ts` (ver deuda #2 sobre el runtime edge).
 
+9. **Limpieza del catálogo de carreras — APLAZADA A DESPUÉS DE LA BETA, a
+   propósito.** Detectada el 16-ago-2026 al construir el buscador de carreras
+   (`components/SelectorCarrera.tsx`), sobre la base de **desarrollo**; falta
+   comprobar producción, que sale del mismo seed y casi seguro está igual.
+
+   Es cosmética y por eso espera: un nombre feo en un selector es fricción; un
+   índice mal calculado es un producto que miente, y eso ya está resuelto. Cada
+   limpieza de datos cuesta varias rondas de simulación y verificación, y no se
+   mete eso en la semana del lanzamiento.
+
+   Son **tres cosas distintas**, no una:
+
+   a) **Versiones de plan metidas dentro del nombre de la carrera.** El sufijo es
+      del PLAN y no debería estar en el nombre:
+
+          Licenciatura en Desarrollo de Software **M-2024**
+          Licenciatura en Redes Informaticas **T-3 2024**
+          Licenciatura en Topografia **M-2024**
+          Licenciatura en Ingeniería Química **2025**
+          Licenciatura en Ingeniería Electrónica Industrial **2025**
+          Técnico en Ingeniería Electromecánica Industrial **2025**
+          Licenciatura en Modelado y Gestión Digital en Proyectos **2026**
+
+   b) **Tildes ausentes**, mezcladas con filas que sí las llevan: "Ingenieria",
+      "Mecanica", "Informacion", "Computacion", "Informatica", "Gestion",
+      "Topografia", "Tecnico". Trabajo de `corregir-nombres.ts`.
+
+   c) **"Redes Informáticas" está DUPLICADA: es UNA carrera, no dos.**
+      Comprobado, no supuesto. Las dos filas:
+
+          Licenciatura en Redes Informaticas T-3 2024 → plan 2024, 180 cr, 53 mat.
+          Licenciatura en Redes Informáticas         → planes 2024 y 2024-2, 175 cr
+
+      39 de 53 códigos de materia coinciden (74%), y **las que "difieren" son las
+      mismas renumeradas**: seis aparecen con el nombre IDÉNTICO y otro código
+      (Sistemas Colaborativos 8361/1461, Comunicación de Datos 8363/1432,
+      Sistemas Operativos II 8366/1434, Control de Costos y Presupuesto
+      0762/1435, Ecología General 8011/1436, Metodología de la Investigación
+      8375/1446). El resto son equivalencias claras: Programación Aplicada I/II ↔
+      Programación para Redes I/II, Inglés Técnico I/II ↔ Inglés I/II, y Tópicos
+      de Geografía e Hist. de Panamá partida en Historia de Panamá + Geografía de
+      Panamá. Misma facultad, mismo grado, 5 créditos de diferencia: es una
+      **revisión de plan**, no otra titulación.
+
+      Al fusionarlas, los dos planes tienen que quedar como **versiones de la
+      única carrera** (que es justo lo que hace `fusionar-carreras.ts`). Fusionar
+      es seguro para los usuarios ya registrados: `PerfilEstudiante` apunta a
+      `planId` y `Curso` a `materiaId`, y ninguno de los dos cambia al colapsar
+      la fila de `Carrera`.
+
+   Herramientas: `fusionar-carreras.ts` (con overrides en
+   `nombres-carreras.json`) y `corregir-nombres.ts`, ambos con simulación previa
+   y `--aplicar` opt-in. Son de **solo lectura** para el asistente: si hace falta
+   cambiarlos, se reporta y se espera versión corregida. Tras fusionar hay que
+   volver a correr `marcar-vigencia.ts --aplicar` (obligatorio) y cerrar con
+   `verificar.ts`, cuya señal buena es "Carreras sin nombres variantes" en 0.
+
+   El buscador de carreras **hace más visible** este desorden, no lo causa: antes
+   quedaba escondido dentro de una lista desplegable nativa.
+
 ## Próximos pasos, en orden
 
 1. Tests de `lib/calculos.ts` (Vitest). Es el corazón del producto y hoy no está
@@ -295,8 +355,26 @@ desde el día uno para que ese histórico exista cuando haga falta.
 
 ## Fase 3 — lanzamiento (beta)
 
-Funciones nuevas **congeladas**. Las cuatro tareas para poder entregarle la app a
-alguien más están **completas**:
+### CONGELADO desde el 16-ago-2026 hasta el lanzamiento (24-ago-2026)
+
+De aquí al 24 **solo entran dos cosas**:
+
+- bugs que **rompan el cálculo** (índice, avance, proyección), y
+- bugs que **impidan usar la app**.
+
+Todo lo demás espera, incluida la limpieza del catálogo de carreras (deuda #9),
+que está diagnosticada y documentada precisamente para no tocarla ahora. El
+criterio con el que se decide: *un nombre feo en un selector es fricción; un
+índice mal calculado es un producto que miente.*
+
+Lo último que entró antes del congelamiento fueron los cuatro fallos del primer
+usuario de prueba: índice inflado por reimportación (`e210aef`), texto saliéndose
+de los botones en el móvil (`3ab1198`), guía para descargar el PDF (`0b3cc57`) y
+buscador de carreras (`26b8f44`).
+
+### Las cuatro tareas de entrega
+
+Las cuatro tareas para poder entregarle la app a alguien más están **completas**:
 
 1. **Privacidad y términos** — rutas `/privacidad` y `/terminos` (texto propio),
    enlazadas desde el pie (`components/Footer.tsx`) y el registro (onboarding).
