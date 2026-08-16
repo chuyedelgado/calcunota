@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { ordenarPlanes, type PlanOpcion } from "@/lib/planes";
+import { contarExpediente } from "@/lib/expediente";
 import ImportarHistorial from "./ImportarHistorial";
 
 /**
@@ -51,7 +52,9 @@ export default async function ImportarHistorialPage() {
   });
   if (!perfil) redirect("/onboarding");
 
-  const cursosExistentes = await prisma.curso.count({ where: { perfilId: perfil.id } });
+  // Cuántos cursos borraría "reemplazar" y cuántos respeta, para poder decirlo
+  // en la confirmación con números reales en vez de un "se borrarán tus cursos".
+  const expediente = await contarExpediente(perfil.id);
 
   const planes: PlanOpcion[] = ordenarPlanes(
     perfil.plan.carrera.planes.map((p) => ({
@@ -81,7 +84,7 @@ export default async function ImportarHistorialPage() {
         planes={planes}
         planIdInicial={perfil.planId}
         carrera={perfil.plan.carrera.nombre}
-        cursosExistentes={cursosExistentes}
+        expediente={expediente}
       />
     </section>
   );

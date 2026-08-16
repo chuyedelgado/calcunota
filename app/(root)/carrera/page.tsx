@@ -19,6 +19,8 @@ import { calcularIndiceDesdeCursos, type CursoParaIndice } from "@/lib/indice";
 import { calcularAvance } from "@/lib/avance";
 import { proyectarObjetivoCarrera, referenciaLetra } from "@/lib/proyeccionCarrera";
 import Trayectoria, { type PeriodoTrayectoria } from "./Trayectoria";
+import AvisoDesajustePlan from "@/components/AvisoDesajustePlan";
+import { medirDesajusteDePlan, planProbablementeEquivocado } from "@/lib/expediente";
 
 export default async function CarreraPage() {
   const session = await auth();
@@ -32,12 +34,14 @@ export default async function CarreraPage() {
       id: true,
       planId: true,
       indiceObjetivo: true,
-      plan: { select: { totalCreditos: true } },
+      plan: { select: { totalCreditos: true, carrera: { select: { nombre: true } } } },
     },
   });
   if (!perfil) {
     redirect("/onboarding");
   }
+
+  const desajuste = await medirDesajusteDePlan(perfil.id, perfil.planId);
 
   const [cursos, materiasPlan] = await Promise.all([
     prisma.curso.findMany({
@@ -282,6 +286,13 @@ export default async function CarreraPage() {
   return (
     <section className="section_container max-w-2xl">
       <h1 className="text-30-bold text-tinta mb-6">Mi carrera</h1>
+
+      {/* Antes que ningún número: si el plan está mal, todo lo de abajo está mal. */}
+      {planProbablementeEquivocado(desajuste) && (
+        <div className="mb-6">
+          <AvisoDesajustePlan desajuste={desajuste} carrera={perfil.plan.carrera.nombre} />
+        </div>
+      )}
 
       {/* 1. Índice acumulado — protagonista absoluto, en casi-negro (no ciruela) */}
       <div className="tarjeta-hero p-8 text-center">

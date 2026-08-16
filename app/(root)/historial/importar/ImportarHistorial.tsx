@@ -13,6 +13,7 @@ import {
 import { calcularIndiceDesdeCursos, type CursoParaIndice } from "@/lib/indice";
 import { codigoCuenta, type Emparejamiento, type MateriaRef } from "@/lib/emparejarHistorial";
 import { etiquetaVersionPlan, textoOpcionPlan, type PlanOpcion } from "@/lib/planes";
+import type { ConteoExpediente } from "@/lib/expediente";
 import type { CodigoNota } from "@/lib/importarHistorial";
 import {
   buscarMateriaParaImportar,
@@ -44,13 +45,14 @@ export default function ImportarHistorial({
   planes,
   planIdInicial,
   carrera,
-  cursosExistentes,
+  expediente,
 }: {
   planes: PlanOpcion[];
   planIdInicial: string;
   carrera: string;
-  cursosExistentes: number;
+  expediente: ConteoExpediente;
 }) {
+  const cursosExistentes = expediente.total;
   const router = useRouter();
   const [fase, setFase] = useState<"subir" | "revisar" | "listo">("subir");
   const [planId, setPlanId] = useState(planIdInicial);
@@ -60,11 +62,17 @@ export default function ImportarHistorial({
   const [error, setError] = useState<string | null>(null);
   const [avisos, setAvisos] = useState<string[]>([]);
   const [filas, setFilas] = useState<Fila[]>([]);
-  const [modo, setModo] = useState<"reemplazar" | "fusionar">(
-    cursosExistentes > 0 ? "fusionar" : "reemplazar",
+  // SIN PRESELECCIÓN cuando ya hay cursos. Antes esto era `cursosExistentes > 0
+  // ? "fusionar" : "reemplazar"`, es decir, elegía "fusionar" solo justo en el
+  // caso de reimportar. Quien reimportaba tras corregir su plan se llevaba los
+  // cursos viejos —con otro materiaId, así que el upsert no los pisaba— y el
+  // índice le quedaba inflado sin haber hecho nada mal. Ahora elige él.
+  const [modo, setModo] = useState<"reemplazar" | "fusionar" | null>(
+    cursosExistentes > 0 ? null : "reemplazar",
   );
   const [oficial, setOficial] = useState("");
   const [guardados, setGuardados] = useState(0);
+  const [conservados, setConservados] = useState(0);
   const [procesando, iniciarProceso] = useTransition();
   const [guardando, iniciarGuardado] = useTransition();
   const [reemparejando, iniciarReemparejado] = useTransition();
@@ -247,10 +255,12 @@ export default function ImportarHistorial({
         codigoNota: f.codigoNota,
       }));
     if (items.length === 0) return setError("No hay materias resueltas para guardar.");
+    if (!modo) return setError("Elige qué hacer con las materias que ya tienes cargadas.");
     iniciarGuardado(async () => {
       const res = await guardarHistorialImportado(items, modo);
       if (!res.ok) return setError(res.error ?? "No se pudo guardar.");
       setGuardados(res.guardados);
+      setConservados(res.conservados ?? 0);
       setFase("listo");
       router.refresh();
     });
@@ -266,6 +276,12 @@ export default function ImportarHistorial({
           Se guardaron {guardados} {guardados === 1 ? "materia" : "materias"}. Tu índice acumulado
           quedó en <strong>{total.indice.toFixed(2)}</strong>.
         </p>
+        {conservados > 0 && (
+          <p className="text-14-normal !text-black-300 -mt-4 mb-6">
+            Se conservaron {conservados} {conservados === 1 ? "materia" : "materias"} con notas
+            capturadas a mano: no venían del PDF y no se tocaron.
+          </p>
+        )}
         <div className="flex flex-col sm:flex-row gap-3 justify-center">
           <Button onClick={() => router.push("/carrera")} className="calcular_btn">
             Ver mi carrera
@@ -534,24 +550,58 @@ export default function ImportarHistorial({
         </div>
       </div>
 
-      {/* Modo de guardado */}
+      {/* MODO DE GUARDADO. Ninguna opción viene marcada: la decisión es del
+          estudiante y las dos consecuencias van con su número real. */}
       {cursosExistentes > 0 && (
-        <div className="tarjeta p-4 space-y-2">
-          <p className="text-16-medium font-semibold text-tinta">
-            Ya tienes {cursosExistentes} curso(s) cargados
+        <div className="tarjeta p-4 sm:p-5">
+          <p className="text-16-medium font-bold text-tinta">
+            Ya tienes {cursosExistentes} {cursosExistentes === 1 ? "materia cargada" : "materias cargadas"}
           </p>
-          <label className="flex items-start gap-2 text-14-normal text-tinta">
-            <input type="radio" name="modo" checked={modo === "fusionar"} onChange={() => setModo("fusionar")} className="mt-1" />
-            <span>
-              <strong>Fusionar</strong>: conserva lo que ya tienes y agrega/actualiza lo del PDF.
-            </span>
-          </label>
-          <label className="flex items-start gap-2 text-14-normal text-tinta">
-            <input type="radio" name="modo" checked={modo === "reemplazar"} onChange={() => setModo("reemplazar")} className="mt-1" />
-            <span>
-              <strong>Reemplazar</strong>: borra tus cursos actuales y deja solo lo del PDF.
-            </span>
-          </label>
+          <p className="text-14-normal !text-black-300 mt-1">
+            Elige qué hacer con ellas. No hay opción por defecto: las dos cambian cosas distintas.
+          </p>
+
+          <div className="mt-4 space-y-3">
+            <OpcionModo
+              seleccionada={modo === "reemplazar"}
+              onSelect={() => setModo("reemplazar")}
+              titulo="Reemplazar lo que tengo cargado"
+              detalle={
+                <>
+                  Se borran{" "}
+                  <strong className="font-semibold text-tinta">
+                    {expediente.reemplazables}{" "}
+                    {expediente.reemplazables === 1 ? "materia importada" : "materias importadas"}
+                  </strong>{" "}
+                  y quedan solo las de este PDF.
+                  {expediente.protegidos > 0 && (
+                    <>
+                      {" "}
+                      Tus{" "}
+                      <strong className="font-semibold text-tinta">
+                        {expediente.protegidos}{" "}
+                        {expediente.protegidos === 1 ? "materia" : "materias"} con notas capturadas
+                      </strong>{" "}
+                      se conservan: esas no salen del PDF y no se tocan.
+                    </>
+                  )}
+                </>
+              }
+              nota="Es lo que necesitas si te equivocaste de plan al importar."
+            />
+            <OpcionModo
+              seleccionada={modo === "fusionar"}
+              onSelect={() => setModo("fusionar")}
+              titulo="Añadir a lo que ya tengo"
+              detalle={
+                <>
+                  No se borra nada. Se agregan las materias nuevas del PDF y se actualizan las que
+                  coincidan.
+                </>
+              }
+              nota="Sirve para completar, no para corregir: si te equivocaste de plan, las materias viejas se quedan y tu índice sigue mal."
+            />
+          </div>
         </div>
       )}
 
@@ -566,8 +616,20 @@ export default function ImportarHistorial({
         </p>
       )}
 
+      {/* Sin modo elegido no se guarda. Se dice por qué está bloqueado en vez de
+          dejar un botón apagado sin explicación. */}
+      {cursosExistentes > 0 && !modo && (
+        <p className="text-14-normal !text-ambar-fuerte" role="status">
+          Elige arriba qué hacer con las {cursosExistentes} materias que ya tienes cargadas.
+        </p>
+      )}
+
       <div className="flex flex-col sm:flex-row gap-3">
-        <Button onClick={guardar} disabled={guardando} className="calcular_btn w-full">
+        <Button
+          onClick={guardar}
+          disabled={guardando || !modo}
+          className="calcular_btn !h-auto w-full disabled:opacity-60 disabled:pointer-events-none"
+        >
           {guardando ? "Guardando…" : `Guardar ${resumen.ok + resumen.porConfirmar} materias`}
         </Button>
         <button
@@ -585,6 +647,47 @@ export default function ImportarHistorial({
 }
 
 // ============================ Subcomponentes ============================
+
+/**
+ * Una de las dos opciones de guardado. Es un <label> con radio de verdad —no un
+ * div con onClick— para que funcione con teclado y lo anuncie el lector de
+ * pantalla. Toda la tarjeta es zona de toque: a 375px un radio de 16px solo es
+ * un blanco demasiado pequeño para una decisión destructiva.
+ */
+function OpcionModo({
+  seleccionada,
+  onSelect,
+  titulo,
+  detalle,
+  nota,
+}: {
+  seleccionada: boolean;
+  onSelect: () => void;
+  titulo: string;
+  detalle: React.ReactNode;
+  nota: string;
+}) {
+  return (
+    <label
+      className={`flex gap-3 rounded-xl border-2 p-3 sm:p-4 cursor-pointer transition-colors ${
+        seleccionada ? "border-primary bg-primary-100/60" : "border-borde hover:border-primary/40"
+      }`}
+    >
+      <input
+        type="radio"
+        name="modo"
+        checked={seleccionada}
+        onChange={onSelect}
+        className="mt-1 accent-primary w-4 h-4 shrink-0"
+      />
+      <span className="min-w-0">
+        <span className="block text-16-medium font-bold text-tinta">{titulo}</span>
+        <span className="block text-14-normal !text-black-300 mt-1 leading-relaxed">{detalle}</span>
+        <span className="block text-14-normal !text-black-300 mt-2 italic">{nota}</span>
+      </span>
+    </label>
+  );
+}
 
 function Pastilla({ tono, children }: { tono: "verde" | "ambar" | "rojo" | "gris"; children: ReactNode }) {
   const clases = {

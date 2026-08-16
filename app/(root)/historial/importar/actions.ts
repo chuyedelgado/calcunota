@@ -18,6 +18,7 @@ import { ErrorPdf, extraerTextoHistorial, type MotivoFalloPdf } from "@/lib/impo
 import { emparejarHistorial, type Emparejamiento, type MateriaRef } from "@/lib/emparejarHistorial";
 import { creditosFrecuentes, materiasDeUniversidad } from "@/lib/catalogo";
 import { consumirLimite, mensajeLimite } from "@/lib/limite";
+import { CURSOS_IMPORTADOS } from "@/lib/expediente";
 import { aliasDeMateria } from "@/lib/alias";
 
 const LIMITE_BYTES = 5 * 1024 * 1024; // 5 MB
@@ -243,7 +244,13 @@ export type ItemImportado = {
   codigoNota: CodigoNota;
 };
 
-export type ResultadoGuardado = { ok: boolean; error?: string; guardados: number };
+export type ResultadoGuardado = {
+  ok: boolean;
+  error?: string;
+  guardados: number;
+  /** Cursos con notas capturadas que "reemplazar" respetó. Para poder decirlo. */
+  conservados?: number;
+};
 
 function resolverEstado(
   codigo: CodigoNota,
@@ -268,8 +275,17 @@ function resolverEstado(
 }
 
 /**
- * Guarda el historial revisado. modo "reemplazar" borra los cursos previos;
- * "fusionar" respeta los existentes y hace upsert por (materia, periodo).
+ * Guarda el historial revisado.
+ *
+ * - "reemplazar": borra los cursos IMPORTADOS previos (los que no tienen esquema
+ *   de evaluación) y reescribe con lo del PDF. Los cursos con notas capturadas a
+ *   mano se conservan siempre; ver lib/expediente.ts.
+ * - "fusionar": respeta todo lo existente y hace upsert por (materia, periodo).
+ *
+ * OJO con "fusionar": si el estudiante cambió de plan, las materias del plan
+ * nuevo tienen otro materiaId, así que el upsert NO choca con los cursos viejos
+ * y los deja vivos. Esa fue la causa del índice inflado del primer usuario de
+ * prueba. Por eso la pantalla ya no preselecciona ningún modo.
  */
 export async function guardarHistorialImportado(
   items: ItemImportado[],
@@ -313,8 +329,21 @@ export async function guardarHistorialImportado(
     }
   }
 
+  // REEMPLAZAR SOLO BORRA LO QUE EL PDF PUEDE DEVOLVER.
+  //
+  // Antes esto era un deleteMany por perfilId a secas, y se llevaba por delante
+  // los cursos creados a mano y el semestre en curso con sus notas capturadas.
+  // Eso no lo arregla una confirmación mejor redactada: una vez borrado, el
+  // estudiante no tiene forma de recuperarlo, porque las notas parciales del
+  // semestre no salen en el historial oficial.
+  //
+  // El criterio y su porqué están en lib/expediente.ts (CURSOS_IMPORTADOS).
+  let conservados = 0;
   if (modo === "reemplazar") {
-    await prisma.curso.deleteMany({ where: { perfilId: perfil.id } });
+    conservados = await prisma.curso.count({
+      where: { perfilId: perfil.id, secciones: { some: {} } },
+    });
+    await prisma.curso.deleteMany({ where: { perfilId: perfil.id, ...CURSOS_IMPORTADOS } });
   }
 
   // Secuencias por materia (existentes tras el posible borrado + este lote)
@@ -369,5 +398,5 @@ export async function guardarHistorialImportado(
     guardados++;
   }
 
-  return { ok: true, guardados };
+  return { ok: true, guardados, conservados };
 }

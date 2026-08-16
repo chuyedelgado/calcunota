@@ -8,6 +8,8 @@ import { esMarcadorDeElectiva, type Letra, type TipoPeriodo } from "@/lib/calcul
 import { cerrarSesion } from "../nav-actions";
 import type { FacultadArbol } from "../onboarding/OnboardingForm";
 import ContextoAcademicoForm from "./ContextoAcademicoForm";
+import AvisoDesajustePlan from "@/components/AvisoDesajustePlan";
+import { medirDesajusteDePlan, planProbablementeEquivocado } from "@/lib/expediente";
 import ObjetivoForm from "./ObjetivoForm";
 import EliminarCuentaForm from "./EliminarCuentaForm";
 
@@ -124,10 +126,18 @@ export default async function PerfilPage() {
 
   const anioActual = new Date().getFullYear();
   const usuario = session.user;
+  const desajuste = await medirDesajusteDePlan(perfil.id, perfil.planId);
 
   return (
     <section className="section_container max-w-2xl">
       <h1 className="text-30-bold mb-6">Mi perfil</h1>
+
+      {/* Segunda pantalla donde el aviso persiste: aquí es donde se corrige. */}
+      {planProbablementeEquivocado(desajuste) && (
+        <div className="mb-6">
+          <AvisoDesajustePlan desajuste={desajuste} carrera={perfil.plan.carrera.nombre} />
+        </div>
+      )}
 
       {/* 1. Cuenta (solo lectura) */}
       <div className="tarjeta p-5 flex items-center gap-4">
@@ -165,6 +175,7 @@ export default async function PerfilPage() {
             planIdInicial={perfil.planId}
             anioIngresoInicial={perfil.anioIngreso}
             creditosAprobados={creditosAprobados}
+            cursosCargados={cursos.length}
           />
         </div>
       </div>
