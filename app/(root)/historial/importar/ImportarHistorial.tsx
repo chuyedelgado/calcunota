@@ -4,6 +4,7 @@ import { useMemo, useRef, useState, useTransition, type ReactNode } from "react"
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import GuiaDescargaHistorial from "@/components/GuiaDescargaHistorial";
 import {
   nombrePeriodo,
   secuenciaDePeriodo,
@@ -326,13 +327,10 @@ export default function ImportarHistorial({
           )}
         </div>
 
-        {/* Cómo conseguir el PDF: sin esto la función no se usa. */}
-        <div className="tarjeta bg-crema p-4">
-          <p className="text-14-normal font-semibold text-tinta mb-1">¿Dónde consigo el PDF?</p>
-          <p className="text-14-normal !text-black-300">
-            En el portal de matrícula: <strong>Historial de Notas → Imprimir → Guardar como PDF</strong>.
-          </p>
-        </div>
+        {/* Cómo conseguir el PDF: sin esto la función no se usa. Va abierta
+            para quien no ha importado nunca —es el escalón donde se atascó el
+            primer usuario de prueba— y plegada para quien ya sabe hacerlo. */}
+        <GuiaDescargaHistorial abiertaPorDefecto={cursosExistentes === 0} />
 
         {/* Archivo */}
         <div>
