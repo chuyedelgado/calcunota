@@ -628,7 +628,7 @@ export default function ImportarHistorial({
         <Button
           onClick={guardar}
           disabled={guardando || !modo}
-          className="calcular_btn !h-auto w-full disabled:opacity-60 disabled:pointer-events-none"
+          className="calcular_btn w-full disabled:opacity-60 disabled:pointer-events-none"
         >
           {guardando ? "Guardando…" : `Guardar ${resumen.ok + resumen.porConfirmar} materias`}
         </Button>

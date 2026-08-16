@@ -86,9 +86,26 @@
         @apply font-normal text-sm text-black-300;
     }
 
-    /* Acción primaria protagonista (hero): ciruela, número grande. */
+    /* Acción primaria protagonista (hero): ciruela, número grande.
+
+       SIN `!important`, y no es un descuido. Lo llevaba, y como esta regla se
+       emite DESPUÉS de las utilidades de Tailwind, ganaba incluso a las que
+       llevan `!` delante. Resultado: los `!text-[18px] !p-3` que hay repartidos
+       por 27 botones de la app eran letra muerta y todos salían a 30px con 28px
+       de relleno, quisiera el autor lo que quisiera. En un teléfono eso es un
+       bloque enorme del que se escapan las palabras.
+
+       Sin `!important` sigue ganándole a la base del componente (`text-sm px-4
+       py-2`, sin `!`) por orden de aparición, que es lo que se buscaba, pero
+       ahora cualquier `!p-3` del sitio de uso la corrige. Al quitarlo hay que
+       comprobar que ninguna pantalla se vuelva minúscula por accidente.
+
+       Y el tamaño es MÓVIL PRIMERO: 30px de tipografía con 28px de relleno no
+       caben en 375px. A partir de `sm` recupera su presencia de portada. */
     .calcular_btn {
-        @apply rounded-2xl bg-primary font-work-sans font-semibold text-[30px] text-white p-7 shadow-hero text-center transition-transform duration-200 hover:-translate-y-0.5 !important;
+        @apply rounded-2xl bg-primary font-work-sans font-semibold text-white shadow-hero text-center
+        text-[22px] p-5 sm:text-[30px] sm:p-7
+        transition-transform duration-200 hover:-translate-y-0.5;
     }
 
     /* Tarjetas con profundidad: sombra suave + hairline muy tenue de respaldo

@@ -178,15 +178,10 @@ export default async function Home() {
                   {/* Crema, no blanco puro: el blanco sobre ciruela se recorta
                       como un parche pegado. La sombra es ancha y difusa para que
                       flote en vez de estar encajado. Texto ciruela oscura sobre
-                      crema: 9.34:1.
-
-                      `!h-auto` no es adorno: el Button de shadcn trae `h-9`
-                      (36 px fijos) y con `box-sizing: border-box` esa altura es
-                      menor que el relleno, así que la caja de contenido se queda
-                      en cero y el texto se desborda del botón. */}
+                      crema: 9.34:1. */}
                   <Button
                     asChild
-                    className="!h-auto rounded-2xl bg-crema !text-primary-ink font-work-sans font-semibold text-[24px] sm:text-[30px] px-8 py-5 sm:px-12 sm:py-6 shadow-[0_22px_45px_-14px_rgba(28,12,22,0.6)] text-center transition-transform duration-200 hover:-translate-y-0.5 w-full sm:w-auto"
+                    className="rounded-2xl bg-crema !text-primary-ink font-work-sans font-semibold text-[24px] sm:text-[30px] px-8 py-5 sm:px-12 sm:py-6 shadow-[0_22px_45px_-14px_rgba(28,12,22,0.6)] text-center transition-transform duration-200 hover:-translate-y-0.5 w-full sm:w-auto"
                   >
                     <Link href="/calcular">Calcular mi materia</Link>
                   </Button>
@@ -489,7 +484,7 @@ export default async function Home() {
               <div className="mt-8">
                 <Button
                   asChild
-                  className="!h-auto rounded-2xl bg-crema !text-primary-ink font-work-sans font-semibold text-[24px] sm:text-[30px] px-8 py-5 sm:px-12 sm:py-6 shadow-[0_22px_45px_-14px_rgba(28,12,22,0.6)] text-center transition-transform duration-200 hover:-translate-y-0.5 w-full sm:w-auto"
+                  className="rounded-2xl bg-crema !text-primary-ink font-work-sans font-semibold text-[24px] sm:text-[30px] px-8 py-5 sm:px-12 sm:py-6 shadow-[0_22px_45px_-14px_rgba(28,12,22,0.6)] text-center transition-transform duration-200 hover:-translate-y-0.5 w-full sm:w-auto"
                 >
                   <Link href="/calcular">Calcular mi materia</Link>
                 </Button>
