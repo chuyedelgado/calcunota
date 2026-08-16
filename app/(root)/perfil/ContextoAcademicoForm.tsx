@@ -10,28 +10,21 @@ import {
   textoOpcionPlan,
   type PlanOpcion,
 } from "@/lib/planes";
+import SelectorCarrera from "@/components/SelectorCarrera";
 import type { FacultadArbol } from "../onboarding/OnboardingForm";
 import { actualizarContextoAcademico, type EstadoPerfil } from "./actions";
-
-const GRADO_LABEL: Record<string, string> = {
-  TECNICO: "Técnico",
-  LICENCIATURA: "Licenciatura",
-  INGENIERIA: "Ingeniería",
-  MAESTRIA: "Maestría",
-  DOCTORADO: "Doctorado",
-};
 
 const campo =
   "w-full bg-white border border-hairline rounded-xl px-4 py-3 text-tinta shadow-suave " +
   "focus:outline-none focus:ring-2 focus:ring-primary/40 " +
   "disabled:opacity-50 disabled:cursor-not-allowed";
 
-// Misma cascada que el onboarding, pero precargada con el perfil actual y como
+// Mismo selector que el onboarding, pero precargado con el perfil actual y como
 // edición. Cambiar de plan recalcula el avance de carrera; se avisa en claro.
+// La facultad no se pide: la deduce el selector de la carrera elegida.
 export default function ContextoAcademicoForm({
   facultades,
   anioActual,
-  facultadIdInicial,
   carreraIdInicial,
   planIdInicial,
   anioIngresoInicial,
@@ -40,7 +33,6 @@ export default function ContextoAcademicoForm({
 }: {
   facultades: FacultadArbol[];
   anioActual: number;
-  facultadIdInicial: string;
   carreraIdInicial: string;
   planIdInicial: string;
   anioIngresoInicial: number;
@@ -53,13 +45,11 @@ export default function ContextoAcademicoForm({
     {},
   );
 
-  const [facultadId, setFacultadId] = useState(facultadIdInicial);
   const [carreraId, setCarreraId] = useState(carreraIdInicial);
   const [planId, setPlanId] = useState(planIdInicial);
 
-  const facultad = facultades.find((f) => f.id === facultadId);
-  const carreras = facultad?.carreras ?? [];
-  const carrera = carreras.find((c) => c.id === carreraId);
+  const todasLasCarreras = facultades.flatMap((f) => f.carreras);
+  const carrera = todasLasCarreras.find((c) => c.id === carreraId);
   const planes = carrera?.planes ?? [];
   const planUnico = planes.length === 1 ? planes[0] : null;
 
@@ -78,63 +68,23 @@ export default function ContextoAcademicoForm({
   const avance = (aprobados: number, total: number) =>
     total > 0 ? Math.min(100, Math.round((aprobados / total) * 100)) : 0;
 
-  function onFacultad(v: string) {
-    setFacultadId(v);
-    setCarreraId("");
-    setPlanId("");
-  }
-  function onCarrera(v: string) {
-    setCarreraId(v);
-    const ps = carreras.find((c) => c.id === v)?.planes ?? [];
+  function onCarrera(id: string) {
+    setCarreraId(id);
+    const ps = todasLasCarreras.find((c) => c.id === id)?.planes ?? [];
     setPlanId(ps.length === 1 ? ps[0].id : "");
   }
 
   return (
     <form action={formAction} className="space-y-5">
-      {/* Facultad */}
-      <div>
-        <label htmlFor="facultadId" className="block text-16-medium font-semibold mb-2">
-          Facultad
-        </label>
-        <select
-          id="facultadId"
-          name="facultadId"
-          className={campo}
-          value={facultadId}
-          onChange={(e) => onFacultad(e.target.value)}
-          required
-        >
-          <option value="">Selecciona tu facultad…</option>
-          {facultades.map((f) => (
-            <option key={f.id} value={f.id}>
-              {f.nombre}
-            </option>
-          ))}
-        </select>
-      </div>
-
-      {/* Carrera */}
-      <div>
-        <label htmlFor="carreraId" className="block text-16-medium font-semibold mb-2">
-          Carrera
-        </label>
-        <select
-          id="carreraId"
-          name="carreraId"
-          className={campo}
-          value={carreraId}
-          onChange={(e) => onCarrera(e.target.value)}
-          disabled={!facultad}
-          required
-        >
-          <option value="">{facultad ? "Selecciona tu carrera…" : "Elige primero una facultad"}</option>
-          {carreras.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.nombre} · {GRADO_LABEL[c.grado] ?? c.grado}
-            </option>
-          ))}
-        </select>
-      </div>
+      {/* Carrera y facultad en un solo paso. Aquí importa más que en el alta:
+          quien llega a esta pantalla suele venir precisamente a corregir una
+          carrera mal elegida, y con la cascada tenía que volver a adivinar la
+          facultad para poder cambiarla. */}
+      <SelectorCarrera
+        facultades={facultades}
+        carreraIdInicial={carreraIdInicial}
+        onCambio={onCarrera}
+      />
 
       {/* Plan de estudio */}
       {carrera && (

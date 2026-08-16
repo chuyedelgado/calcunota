@@ -170,7 +170,6 @@ export default async function PerfilPage() {
           <ContextoAcademicoForm
             facultades={facultades}
             anioActual={anioActual}
-            facultadIdInicial={perfil.plan.carrera.facultad.id}
             carreraIdInicial={perfil.plan.carrera.id}
             planIdInicial={perfil.planId}
             anioIngresoInicial={perfil.anioIngreso}
