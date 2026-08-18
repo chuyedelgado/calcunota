@@ -2,6 +2,8 @@
 
 import { useRef } from "react";
 import { validarSecciones } from "@/lib/calculos";
+import SelectorProfesor from "@/components/SelectorProfesor";
+import type { ProfesorOpcion } from "@/lib/catalogoProfesores";
 import { LIMITES_ESQUEMA, validarEstructuraEsquema, seccionesMuyPesadas } from "@/lib/esquema";
 import {
   borradorAEval,
@@ -26,7 +28,7 @@ export default function EditorSecciones({
 }: {
   secciones: BorradorSeccion[];
   onChange: (next: BorradorSeccion[]) => void;
-  profesores?: string[];
+  profesores?: ProfesorOpcion[];
 }) {
   const seq = useRef(0);
   const nuevoId = () => `n-${Date.now()}-${seq.current++}`;
@@ -55,7 +57,7 @@ export default function EditorSecciones({
       // Convierte en grupo: dos subsecciones al 50/50 como punto de partida.
       setSeccion(i, {
         cantidad: 0,
-        profesorNombre: s.profesorNombre ?? null,
+        profesorId: s.profesorId ?? null,
         subsecciones: [
           { id: nuevoId(), nombre: "", porcentaje: 50, cantidad: 1 },
           { id: nuevoId(), nombre: "", porcentaje: 50, cantidad: 1 },
@@ -158,19 +160,13 @@ export default function EditorSecciones({
             ) : (
               <div className="rounded-xl bg-white border border-hairline p-3 space-y-3">
                 {/* Profesor del bloque */}
-                <div>
-                  <span className="block text-[11px] !text-black-300 mb-1">
-                    Profesor del laboratorio <span className="font-normal">(opcional)</span>
-                  </span>
-                  <input
-                    className={campo}
-                    value={s.profesorNombre ?? ""}
-                    placeholder="Distinto del de la materia"
-                    list="lista-profesores-lab"
-                    autoComplete="off"
-                    onChange={(e) => setSeccion(i, { profesorNombre: e.target.value })}
-                  />
-                </div>
+                {/* Se elige del catálogo verificado; antes era texto libre. */}
+                <SelectorProfesor
+                  profesores={profesores}
+                  etiqueta="Profesor del laboratorio"
+                  valorInicial={s.profesorId ?? ""}
+                  onCambio={(id) => setSeccion(i, { profesorId: id || null })}
+                />
 
                 {/* Aviso clave: suman 100 ENTRE ELLAS */}
                 <p className="text-14-normal !text-primary-ink bg-primary-100 rounded-lg px-3 py-2">
@@ -308,11 +304,6 @@ export default function EditorSecciones({
               : `Suman ${validacion.suma}% · sobran ${Math.abs(validacion.diferencia)}%`}
       </p>
 
-      <datalist id="lista-profesores-lab">
-        {profesores.map((p) => (
-          <option key={p} value={p} />
-        ))}
-      </datalist>
     </div>
   );
 }

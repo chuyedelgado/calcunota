@@ -13,8 +13,12 @@ import {
   validarSecciones,
   type TipoPeriodo,
 } from "@/lib/calculos";
-import { nombreProfesor } from "@/lib/texto";
-import { validarNombreProfesor } from "@/lib/profesor";
+import {
+  profesoresElegibles,
+  resolverProfesor,
+  resolverProfesores,
+  type ProfesorOpcion,
+} from "@/lib/catalogoProfesores";
 import { validarEstructuraEsquema } from "@/lib/esquema";
 import type { SeccionData } from "./tipos";
 
@@ -129,7 +133,8 @@ export type SeccionEsquema = {
   nombre: string;
   porcentaje: number;
   cantidad: number;
-  profesorNombre?: string | null;
+  /** Id de un profesor del catálogo verificado. Ya no se acepta un nombre. */
+  profesorId?: string | null;
   subsecciones?: SubEsquema[];
 };
 
@@ -239,26 +244,14 @@ export async function guardarEsquema(
   const idsTopEntrada = new Set(secciones.map((s) => s.id));
   const idsSubEntrada = new Set(secciones.flatMap((s) => (s.subsecciones ?? []).map((x) => x.id)));
 
-  // Profesores de laboratorio (por nombre normalizado).
-  const profIdPorNombre = new Map<string, string>();
-  for (const s of secciones) {
-    // El nombre entra al catálogo COMPARTIDO: se valida antes de escribirlo.
-    const v =
-      (s.subsecciones?.length ?? 0) > 0
-        ? validarNombreProfesor(s.profesorNombre)
-        : ({ ok: true, nombre: "" } as const);
-    if (!v.ok) return { ok: false, error: v.error };
-    const nombre = v.nombre;
-    if (nombre && !profIdPorNombre.has(nombre)) {
-      const prof = await prisma.profesor.upsert({
-        where: { universidadId_nombre: { universidadId: perfil.universidadId, nombre } },
-        create: { nombre, universidadId: perfil.universidadId, verificado: false },
-        update: {},
-        select: { id: true },
-      });
-      profIdPorNombre.set(nombre, prof.id);
-    }
-  }
+  // Profesores de laboratorio: se eligen del catálogo verificado, no se escriben.
+  // Se resuelven todos antes de tocar nada.
+  const rSub = await resolverProfesores(
+    perfil.universidadId,
+    secciones.filter((s) => (s.subsecciones?.length ?? 0) > 0).map((s) => s.profesorId),
+  );
+  if (!rSub.ok) return { ok: false, error: rSub.error };
+  const profIdValido = rSub.porId;
 
   await prisma.$transaction(async (tx) => {
     // 1. Borra secciones raíz que ya no están (cascada borra sus subsecciones).
@@ -277,8 +270,8 @@ export async function guardarEsquema(
       const s = secciones[i];
       const subs = s.subsecciones ?? [];
       const existente = topExistente.get(s.id);
-      const profN = subs.length > 0 && s.profesorNombre ? nombreProfesor(s.profesorNombre) : "";
-      const profesorId = profN ? (profIdPorNombre.get(profN) ?? null) : null;
+      const profSub = subs.length > 0 ? String(s.profesorId ?? "").trim() : "";
+      const profesorId = profSub ? (profIdValido.get(profSub) ?? null) : null;
 
       if (subs.length > 0) {
         // GRUPO (laboratorio): sin notas propias.
@@ -397,7 +390,7 @@ export type DatosCierre = {
   propuesta: number | null;
   completa: boolean;
   profesorActual: string | null;
-  profesores: string[];
+  profesores: ProfesorOpcion[];
   // Otros cursos ya cerrados del perfil, para calcular el índice antes/después.
   cursosCerrados: CursoCerradoRef[];
 };
@@ -407,7 +400,7 @@ export async function prepararCierre(cursoId: string): Promise<DatosCierre> {
     propuesta: null,
     completa: false,
     profesorActual: null,
-    profesores: [] as string[],
+    profesores: [] as ProfesorOpcion[],
     cursosCerrados: [] as CursoCerradoRef[],
   };
   const perfil = await perfilConUni();
@@ -488,13 +481,8 @@ export async function prepararCierre(cursoId: string): Promise<DatosCierre> {
     periodoLabel: nombrePeriodo(c.periodo.anio, c.periodo.tipo as TipoPeriodo),
   }));
 
-  const profesores = (
-    await prisma.profesor.findMany({
-      where: { universidadId: perfil.universidadId },
-      select: { nombre: true },
-      orderBy: { nombre: "asc" },
-    })
-  ).map((p) => p.nombre);
+  // Solo verificados, con id: se elige de la lista (lib/catalogoProfesores.ts).
+  const profesores = await profesoresElegibles(perfil.universidadId);
 
   return {
     ok: true,
@@ -513,7 +501,8 @@ export type ResultadoCierre = { ok: boolean; error?: string };
 export async function cerrarCurso(input: {
   cursoId: string;
   notaFinal: number;
-  profesorNombre?: string | null;
+  /** Id de un profesor del catálogo verificado. Ya no se acepta un nombre. */
+  profesorId?: string | null;
 }): Promise<ResultadoCierre> {
   const perfil = await perfilConUni();
   if (!perfil) return { ok: false, error: "Sesión no válida." };
@@ -534,20 +523,10 @@ export async function cerrarCurso(input: {
   const puntos = notaAPuntos(input.notaFinal);
   const estado = input.notaFinal >= APROBACION_NORMAL ? "APROBADO" : "REPROBADO";
 
-  let profesorId: string | undefined;
-  // El nombre entra al catálogo COMPARTIDO: se valida antes de escribirlo.
-  const vProf = validarNombreProfesor(input.profesorNombre);
-  if (!vProf.ok) return { ok: false, error: vProf.error };
-  const nombre = vProf.nombre;
-  if (nombre) {
-    const prof = await prisma.profesor.upsert({
-      where: { universidadId_nombre: { universidadId: perfil.universidadId, nombre } },
-      create: { nombre, universidadId: perfil.universidadId, verificado: false },
-      update: {},
-      select: { id: true },
-    });
-    profesorId = prof.id;
-  }
+  // Al cerrar el curso el profesor se elige del catálogo verificado.
+  const rProf = await resolverProfesor(perfil.universidadId, input.profesorId);
+  if (!rProf.ok) return { ok: false, error: rProf.error };
+  const profesorId: string | undefined = rProf.id ?? undefined;
 
   await prisma.curso.update({
     where: { id: input.cursoId },

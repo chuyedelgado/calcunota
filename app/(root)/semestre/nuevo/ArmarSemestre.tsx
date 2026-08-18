@@ -3,6 +3,8 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import SelectorProfesor from "@/components/SelectorProfesor";
+import type { ProfesorOpcion } from "@/lib/catalogoProfesores";
 import { crearSemestre } from "../actions";
 import {
   esCalificable,
@@ -57,7 +59,7 @@ export default function ArmarSemestre({
   rezagadas: MateriaArmar[];
   otras: MateriaArmar[];
   historial: CursoIndice[];
-  profesores: string[];
+  profesores: ProfesorOpcion[];
   anio: number;
   tipo: TipoPeriodo;
   tieneAvance: boolean;
@@ -123,8 +125,8 @@ export default function ArmarSemestre({
     // Solo se mandan los profesores de las materias efectivamente marcadas.
     const profes: Record<string, string> = {};
     for (const id of seleccion) {
-      const nombre = profesorPorMateria[id]?.trim();
-      if (nombre) profes[id] = nombre;
+      const profId = profesorPorMateria[id]?.trim();
+      if (profId) profes[id] = profId;
     }
     const r = await crearSemestre({ anio, tipo, materiaPlanIds: [...seleccion], profesores: profes });
     setEnviando(false);
@@ -133,12 +135,6 @@ export default function ArmarSemestre({
 
   return (
     <div className="space-y-5">
-      {/* Una sola lista de sugerencias para todos los campos de profesor. */}
-      <datalist id="lista-profesores-armar">
-        {profesores.map((p) => (
-          <option key={p} value={p} />
-        ))}
-      </datalist>
 
       {!tieneAvance && (
         <div className="tarjeta bg-primary-100 border border-primary/30 p-4">
@@ -161,6 +157,7 @@ export default function ArmarSemestre({
             onToggle={() => toggle(m.materiaPlanId)}
             ganancia={gananciaRepetir(m)}
             profesor={profesorPorMateria[m.materiaPlanId] ?? ""}
+            profesores={profesores}
             onProfesor={(v) =>
               setProfesorPorMateria((prev) => ({ ...prev, [m.materiaPlanId]: v }))
             }
@@ -296,13 +293,16 @@ function MateriaCard({
   ganancia,
   profesor,
   onProfesor,
+  profesores,
 }: {
   m: MateriaArmar;
   marcada: boolean;
   onToggle: () => void;
   ganancia: number | null;
+  /** Id del profesor elegido, no su nombre. */
   profesor: string;
-  onProfesor: (valor: string) => void;
+  onProfesor: (profesorId: string) => void;
+  profesores: ProfesorOpcion[];
 }) {
   return (
     // No es <label> envolviendo todo: dentro hay un campo de texto, y un clic en
@@ -370,21 +370,10 @@ function MateriaCard({
           materia por materia después. Solo si la materia está marcada. */}
       {marcada && (
         <div className="mt-3 pl-7">
-          <label
-            htmlFor={`prof-${m.materiaPlanId}`}
-            className="block text-14-normal font-semibold text-tinta mb-1"
-          >
-            Profesor <span className="!text-black-300 font-normal">(opcional)</span>
-          </label>
-          <input
-            id={`prof-${m.materiaPlanId}`}
-            list="lista-profesores-armar"
-            value={profesor}
-            onChange={(e) => onProfesor(e.target.value)}
-            placeholder="Escribe o elige un profesor"
-            autoComplete="off"
-            maxLength={60}
-            className="w-full border border-borde rounded-lg px-3 py-2 text-14-normal text-tinta bg-superficie focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary/60"
+          <SelectorProfesor
+            profesores={profesores}
+            valorInicial={profesor}
+            onCambio={onProfesor}
           />
         </div>
       )}

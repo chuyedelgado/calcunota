@@ -572,7 +572,10 @@ function BloqueLaboratorio({
         <p className="text-14-normal !text-black-300">{grupo.porcentaje}% de la materia</p>
       </div>
       <p className="text-14-normal !text-black-300 mb-3">
-        {grupo.profesorNombre ? `Profesor: ${grupo.profesorNombre} · ` : ""}
+        {/* El borrador guarda el ID del profesor, no su nombre: resolverlo aquí
+            exigiría bajar el catálogo a la calculadora, que también corre sin
+            sesión. El profesor se ve en la ficha del curso, que sí lo tiene por
+            relación. */}
         nota parcial del laboratorio <span className="font-bold tabular-nums text-tinta">{fmt(parcialLab)}</span>/100
       </p>
       <div className="space-y-4">

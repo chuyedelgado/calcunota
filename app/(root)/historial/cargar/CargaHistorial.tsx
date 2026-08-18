@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import SelectorProfesor from "@/components/SelectorProfesor";
+import type { ProfesorOpcion } from "@/lib/catalogoProfesores";
 import {
   esCalificable,
   LETRAS,
@@ -35,6 +37,8 @@ export type MateriaPensum = {
 };
 
 type Periodo = { anio: number; tipo: TipoPeriodo };
+// `profesor` guarda el ID del profesor elegido del catálogo verificado, no un
+// nombre escrito: el catálogo es compartido y ya no se dan de alta filas desde aquí.
 type EstadoFila = { marcada: boolean; letra: Letra | null; profesor: string; override: Periodo | null };
 
 const campo =
@@ -109,7 +113,7 @@ export default function CargaHistorial({
 }: {
   pensum: MateriaPensum[];
   cursosExistentes: CursoGuardado[];
-  profesores: string[];
+  profesores: ProfesorOpcion[];
   anioIngreso: number;
   totalCreditos: number;
 }) {
@@ -163,7 +167,7 @@ export default function CargaHistorial({
         anio: efectivo.anio,
         tipo: efectivo.tipo,
         letra: calificable ? st.letra : null,
-        profesorNombre: st.profesor || null,
+        profesorId: st.profesor || null,
       });
     }
     if (items.length === 0) {
@@ -248,13 +252,10 @@ export default function CargaHistorial({
                             Sin créditos: se marca aprobada sin calificación.
                           </p>
                         )}
-                        <input
-                          className={campo}
-                          list="lista-profesores-hist"
-                          placeholder="Profesor (opcional)"
-                          value={st.profesor}
-                          autoComplete="off"
-                          onChange={(e) => setFila(m.materiaPlanId, { profesor: e.target.value })}
+                        <SelectorProfesor
+                          profesores={profesores}
+                          valorInicial={st.profesor}
+                          onCambio={(id) => setFila(m.materiaPlanId, { profesor: id })}
                         />
                         {st.override ? (
                           <div className="flex items-center gap-2">
@@ -304,6 +305,7 @@ export default function CargaHistorial({
       })}
 
       <BusquedaLibre
+        profesores={profesores}
         opcionesPeriodo={opcionesPeriodo}
         periodoDefecto={{ anio: anioActual, tipo: "PRIMER_SEMESTRE" }}
         yaCargadas={yaCargadas}
@@ -313,11 +315,6 @@ export default function CargaHistorial({
         }}
       />
 
-      <datalist id="lista-profesores-hist">
-        {profesores.map((p) => (
-          <option key={p} value={p} />
-        ))}
-      </datalist>
     </div>
   );
 }
@@ -437,11 +434,13 @@ function BusquedaLibre({
   periodoDefecto,
   yaCargadas,
   onGuardado,
+  profesores,
 }: {
   opcionesPeriodo: Periodo[];
   periodoDefecto: Periodo;
   yaCargadas: Set<string>;
   onGuardado: (gs: CursoGuardado[]) => void;
+  profesores: ProfesorOpcion[];
 }) {
   const [query, setQuery] = useState("");
   const [resultados, setResultados] = useState<MateriaBuscada[]>([]);
@@ -492,7 +491,7 @@ function BusquedaLibre({
         anio: f.periodo.anio,
         tipo: f.periodo.tipo,
         letra: calificable ? f.letra : null,
-        profesorNombre: f.profesor || null,
+        profesorId: f.profesor || null,
       },
     ]);
     setGuardando(null);
@@ -557,13 +556,10 @@ function BusquedaLibre({
             {calificable && (
               <SelectorLetra valor={f.letra} onChange={(l) => setFila(i, { letra: l })} />
             )}
-            <input
-              className={campo}
-              list="lista-profesores-hist"
-              placeholder="Profesor (opcional)"
-              value={f.profesor}
-              autoComplete="off"
-              onChange={(e) => setFila(i, { profesor: e.target.value })}
+            <SelectorProfesor
+              profesores={profesores}
+              valorInicial={f.profesor}
+              onCambio={(id) => setFila(i, { profesor: id })}
             />
             <Button
               type="button"

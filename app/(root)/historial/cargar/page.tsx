@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
+import { profesoresElegibles } from "@/lib/catalogoProfesores";
 import { esMarcadorDeElectiva, type Letra, type TipoPeriodo } from "@/lib/calculos";
 import CargaHistorial, { type MateriaPensum } from "./CargaHistorial";
 import type { CursoGuardado } from "../actions";
@@ -75,13 +76,9 @@ export default async function CargarHistorialPage() {
     tipo: c.periodo.tipo as TipoPeriodo,
   }));
 
-  const profesores = (
-    await prisma.profesor.findMany({
-      where: { universidadId: perfil.universidadId },
-      select: { nombre: true },
-      orderBy: { nombre: "asc" },
-    })
-  ).map((p) => p.nombre);
+  // Solo verificados, con id: el estudiante elige de la lista y ya no puede dar
+  // de alta un profesor (lib/catalogoProfesores.ts).
+  const profesores = await profesoresElegibles(perfil.universidadId);
 
   return (
     <section className="section_container max-w-2xl">

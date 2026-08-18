@@ -450,7 +450,6 @@ export default function AsistenteCalculadora({ universidades }: { universidades:
             ...s,
             cantidad: 0,
             notas: [],
-            profesorNombre: s.profesorNombre ?? null,
             subsecciones: [
               { id: `${s.id}-a`, nombre: "", porcentaje: 50, cantidad: 1, orden: 1, notas: notasVaciasUI(`${s.id}-a`, 1) },
               { id: `${s.id}-b`, nombre: "", porcentaje: 50, cantidad: 1, orden: 2, notas: notasVaciasUI(`${s.id}-b`, 1) },
@@ -481,9 +480,6 @@ export default function AsistenteCalculadora({ universidades }: { universidades:
         return { ...x, cantidad: c, notas: notas.map((n, k) => ({ ...n, orden: k + 1 })) };
       }),
     );
-  }
-  function setProfesorLab(i: number, v: string) {
-    setSecciones((prev) => prev.map((s, idx) => (idx === i ? { ...s, profesorNombre: v } : s)));
   }
   function agregarSub(i: number) {
     mapSub(i, (subs) => {
@@ -678,17 +674,6 @@ export default function AsistenteCalculadora({ universidades }: { universidades:
                       </div>
                     ) : (
                       <div className="rounded-xl bg-crema border border-hairline p-3 space-y-3">
-                        <div>
-                          <span className="block text-[11px] !text-black-300 mb-1">
-                            Profesor del laboratorio <span className="font-normal">(opcional)</span>
-                          </span>
-                          <input
-                            className={campo}
-                            value={s.profesorNombre ?? ""}
-                            placeholder="Distinto del de la materia"
-                            onChange={(e) => setProfesorLab(i, e.target.value)}
-                          />
-                        </div>
                         <p className="text-14-normal !text-primary-ink bg-primary-100 rounded-lg px-3 py-2">
                           Las subsecciones suman <strong>100% entre ellas</strong> (reparten el {s.porcentaje || 0}% de
                           esta sección, no hasta ese número).

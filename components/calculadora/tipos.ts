@@ -24,9 +24,14 @@ export type SeccionUI = {
   notas: NotaUI[];
   // Anidamiento (ej. laboratorio). Si `subsecciones` está presente y no vacío,
   // la sección es un GRUPO: no tiene notas propias y su 100% se reparte entre
-  // las subsecciones. `profesorNombre` es el docente del bloque (el laboratorio
-  // suele impartirlo otro profesor).
-  profesorNombre?: string | null;
+  // las subsecciones. `profesorId` es el docente del bloque (el laboratorio
+  // suele impartirlo otro profesor), elegido del catálogo verificado.
+  //
+  // GUARDA UN ID, NO UN NOMBRE, y no es un detalle: este borrador viaja por
+  // localStorage desde la calculadora PÚBLICA hasta crearCurso. Mientras llevó
+  // texto libre, era un camino para meter cualquier cosa en un catálogo
+  // compartido sin ni siquiera tener sesión.
+  profesorId?: string | null;
   subsecciones?: SeccionUI[];
 };
 
@@ -95,7 +100,7 @@ export function seccionesUIaBorrador(secciones: SeccionUI[]): BorradorSeccion[] 
           nombre: s.nombre,
           porcentaje: s.porcentaje,
           cantidad: 0,
-          profesorNombre: s.profesorNombre ?? null,
+          profesorId: s.profesorId ?? null,
           subsecciones: subs.map((x) => ({ id: x.id, nombre: x.nombre, porcentaje: x.porcentaje, cantidad: x.cantidad })),
         }
       : { id: s.id, nombre: s.nombre, porcentaje: s.porcentaje, cantidad: s.cantidad };
@@ -113,7 +118,7 @@ export function plantillaLabBorrador(semilla: string): BorradorSeccion[] {
       nombre: "Laboratorio",
       porcentaje: 25,
       cantidad: 0,
-      profesorNombre: null,
+      profesorId: null,
       subsecciones: [
         { id: `${semilla}-4a`, nombre: "Parciales", porcentaje: 35, cantidad: 2 },
         { id: `${semilla}-4b`, nombre: "Informes", porcentaje: 30, cantidad: 3 },
@@ -130,7 +135,7 @@ export type BorradorSeccion = {
   nombre: string;
   porcentaje: number;
   cantidad: number;
-  profesorNombre?: string | null;
+  profesorId?: string | null;
   subsecciones?: BorradorSubseccion[];
 };
 
@@ -172,7 +177,7 @@ export function plantillaConLaboratorio(): SeccionUI[] {
       cantidad: 0,
       orden: 4,
       notas: [],
-      profesorNombre: null,
+      profesorId: null,
       // Suman 100 ENTRE ELLAS (relativo al 25% del laboratorio).
       subsecciones: [
         seccionHoja("s4-a", "Parciales", 35, 2, 1),

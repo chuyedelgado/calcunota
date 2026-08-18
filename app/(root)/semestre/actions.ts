@@ -12,8 +12,7 @@ import {
   type TipoPeriodo,
 } from "@/lib/calculos";
 import { calcularIndiceDesdeCursos } from "@/lib/indice";
-import { nombreProfesor } from "@/lib/texto";
-import { validarNombreProfesor } from "@/lib/profesor";
+import { resolverProfesor, resolverProfesores } from "@/lib/catalogoProfesores";
 import { validarEstructuraEsquema } from "@/lib/esquema";
 import { parseTipoPeriodo } from "./periodo";
 
@@ -24,7 +23,8 @@ type FilaSeccion = {
   nombre: string;
   porcentaje: number;
   cantidad: number;
-  profesorNombre?: string | null;
+  /** Id de un profesor del catálogo verificado. Ya no se acepta un nombre. */
+  profesorId?: string | null;
   subsecciones?: SubFila[];
 };
 
@@ -74,9 +74,10 @@ export async function crearCurso(
   const materiaPlanId = String(formData.get("materiaPlanId") ?? "");
   const anio = Number(formData.get("anio"));
   const tipo: TipoPeriodo = parseTipoPeriodo(formData.get("tipo"));
-  const vProfesor = validarNombreProfesor(String(formData.get("profesorNombre") ?? ""));
-  if (!vProfesor.ok) return { error: vProfesor.error };
-  const profesorNombre = vProfesor.nombre;
+  // El estudiante ELIGE un profesor de la lista; ya no escribe un nombre. Se
+  // acepta el id sin más comprobación aquí porque resolverProfesor() lo valida
+  // contra la base (existe, es de su universidad y está verificado).
+  const profesorIdPedido = String(formData.get("profesorId") ?? "");
   const seccionesRaw = String(formData.get("secciones") ?? "");
 
   if (!materiaPlanId) {
@@ -123,23 +124,14 @@ export async function crearCurso(
   }
 
   // Profesores de las secciones de laboratorio (distintos del de la materia).
-  const profIdPorNombre = new Map<string, string>();
-  for (const f of filas) {
-    const subs = f.subsecciones ?? [];
-    // El nombre entra al catálogo COMPARTIDO: se valida antes de escribirlo.
-    const v = subs.length > 0 ? validarNombreProfesor(f.profesorNombre) : ({ ok: true, nombre: "" } as const);
-    if (!v.ok) return { error: v.error };
-    const nombre = v.nombre;
-    if (nombre && !profIdPorNombre.has(nombre)) {
-      const prof = await prisma.profesor.upsert({
-        where: { universidadId_nombre: { universidadId: perfil.universidadId, nombre } },
-        create: { nombre, universidadId: perfil.universidadId, verificado: false },
-        update: {},
-        select: { id: true },
-      });
-      profIdPorNombre.set(nombre, prof.id);
-    }
-  }
+  // Se resuelven TODOS antes de escribir nada, para no dejar el curso a medio
+  // guardar por un id que ya no vale.
+  const rSub = await resolverProfesores(
+    perfil.universidadId,
+    filas.filter((f) => (f.subsecciones ?? []).length > 0).map((f) => f.profesorId),
+  );
+  if (!rSub.ok) return { error: rSub.error };
+  const profIdValido = rSub.porId;
 
   // El Periodo es único por (anio, tipo): puede existir ya.
   const periodo = await prisma.periodo.upsert({
@@ -149,18 +141,10 @@ export async function crearCurso(
     select: { id: true },
   });
 
-  // Profesor opcional: se busca o se crea por (universidad, nombre normalizado),
-  // sin verificar (lo aporta el estudiante).
-  let profesorId: string | null = null;
-  if (profesorNombre) {
-    const prof = await prisma.profesor.upsert({
-      where: { universidadId_nombre: { universidadId: perfil.universidadId, nombre: profesorNombre } },
-      create: { nombre: profesorNombre, universidadId: perfil.universidadId, verificado: false },
-      update: {},
-      select: { id: true },
-    });
-    profesorId = prof.id;
-  }
+  // Profesor opcional: o es uno del catálogo verificado, o no hay ninguno.
+  const rProf = await resolverProfesor(perfil.universidadId, profesorIdPedido);
+  if (!rProf.ok) return { error: rProf.error };
+  const profesorId: string | null = rProf.id;
 
   // Repetir es válido: se marca si el perfil ya cursó antes esta materia.
   const previos = await prisma.curso.count({
@@ -193,7 +177,7 @@ export async function crearCurso(
         const f = filas[i];
         const subs = f.subsecciones ?? [];
         if (subs.length > 0) {
-          const profN = f.profesorNombre ? nombreProfesor(f.profesorNombre) : "";
+          const profSub = String(f.profesorId ?? "").trim();
           const padre = await tx.seccion.create({
             data: {
               cursoId: curso.id,
@@ -201,7 +185,7 @@ export async function crearCurso(
               porcentaje: f.porcentaje,
               cantidad: 0, // un grupo no tiene notas propias
               orden: i + 1,
-              profesorId: profN ? (profIdPorNombre.get(profN) ?? null) : null,
+              profesorId: profSub ? (profIdValido.get(profSub) ?? null) : null,
             },
             select: { id: true },
           });
@@ -276,21 +260,14 @@ export async function crearSemestre(input: {
   }
   if (input.materiaPlanIds.length === 0) return { ok: false, error: "Marca al menos una materia." };
 
-  // Los profesores entran al catálogo COMPARTIDO: se validan TODOS antes de
-  // crear nada, para no dejar el semestre a medio armar por un nombre malo.
-  const profesorIdPorMateria = new Map<string, string>();
-  for (const [mpId, crudo] of Object.entries(input.profesores ?? {})) {
-    const v = validarNombreProfesor(crudo);
-    if (!v.ok) return { ok: false, error: v.error };
-    if (!v.nombre) continue;
-    const prof = await prisma.profesor.upsert({
-      where: { universidadId_nombre: { universidadId: perfil.universidadId, nombre: v.nombre } },
-      create: { nombre: v.nombre, universidadId: perfil.universidadId, verificado: false },
-      update: {},
-      select: { id: true },
-    });
-    profesorIdPorMateria.set(mpId, prof.id);
-  }
+  // Se resuelven TODOS antes de escribir nada, para no dejar el semestre a medio
+  // armar. Ninguno se crea: o está en el catálogo verificado, o no va.
+  const entradasProf = Object.entries(input.profesores ?? {}).filter(([, id]) => String(id ?? "").trim());
+  const rProfs = await resolverProfesores(perfil.universidadId, entradasProf.map(([, id]) => id));
+  if (!rProfs.ok) return { ok: false, error: rProfs.error };
+  const profesorIdPorMateria = new Map<string, string>(
+    entradasProf.map(([mpId, id]) => [mpId, String(id)]),
+  );
 
   const periodo = await prisma.periodo.upsert({
     where: { anio_tipo: { anio: input.anio, tipo: input.tipo } },

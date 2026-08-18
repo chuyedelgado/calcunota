@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
+import { profesoresElegibles } from "@/lib/catalogoProfesores";
 import {
   esMarcadorDeElectiva,
   nombrePeriodo,
@@ -241,13 +242,9 @@ export default async function NuevoSemestrePage({
   }
 
   // Catálogo de profesores de la universidad, para el combobox de cada materia.
-  const profesores = (
-    await prisma.profesor.findMany({
-      where: { universidadId: perfil.universidadId },
-      select: { nombre: true },
-      orderBy: { nombre: "asc" },
-    })
-  ).map((p) => p.nombre);
+  // Solo verificados, con id: el estudiante elige de la lista y ya no puede dar
+  // de alta un profesor (lib/catalogoProfesores.ts).
+  const profesores = await profesoresElegibles(perfil.universidadId);
 
   const bloqueIds = new Set(bloque.map((mp) => mp.id));
   const idsRezagadasIntentadas = new Set(rezagadasIntentadas.map((mp) => mp.id));

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import SelectorProfesor from "@/components/SelectorProfesor";
 import {
   APROBACION_NORMAL,
   formatearNota,
@@ -113,7 +114,7 @@ export default function CierreCurso({
   async function confirmar() {
     if (!notaValida || nota === null) return;
     setEnviando(true);
-    const r = await cerrarCurso({ cursoId, notaFinal: nota, profesorNombre: profesor || null });
+    const r = await cerrarCurso({ cursoId, notaFinal: nota, profesorId: profesor || null });
     // En éxito redirige; si vuelve, es error.
     if (!r.ok) {
       setEnviando(false);
@@ -213,22 +214,14 @@ export default function CierreCurso({
             {/* Profesor solo si falta */}
             {datos.profesorActual === null && (
               <div className="mt-4">
-                <label className="block text-16-medium font-semibold mb-1">
-                  Profesor <span className="text-black-300 font-normal">(opcional)</span>
-                </label>
-                <input
-                  className="w-full border border-borde rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary/60"
-                  list="lista-profesores-cierre"
-                  placeholder="¿Quién te dio la materia?"
-                  value={profesor}
-                  onChange={(e) => setProfesor(e.target.value)}
-                  autoComplete="off"
+                {/* Se ELIGE del catálogo verificado: antes era un texto libre
+                    que acababa en un catálogo compartido. */}
+                <SelectorProfesor
+                  profesores={datos.profesores}
+                  etiqueta="¿Quién te dio la materia?"
+                  valorInicial={profesor}
+                  onCambio={setProfesor}
                 />
-                <datalist id="lista-profesores-cierre">
-                  {datos.profesores.map((p) => (
-                    <option key={p} value={p} />
-                  ))}
-                </datalist>
               </div>
             )}
 

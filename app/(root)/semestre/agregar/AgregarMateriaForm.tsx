@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useActionState, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
+import SelectorProfesor from "@/components/SelectorProfesor";
+import type { ProfesorOpcion } from "@/lib/catalogoProfesores";
 import { esCalificable, nombrePeriodo, validarSecciones, type TipoPeriodo } from "@/lib/calculos";
 import { crearCurso, type EstadoCrearCurso } from "../actions";
 import { nombreTipoPeriodo } from "../periodo";
@@ -36,10 +38,6 @@ const PLANTILLA: BorradorSeccion[] = [
   { id: "s3", nombre: "Examen final", porcentaje: 30, cantidad: 1 },
 ];
 
-const campo =
-  "w-full bg-white border border-hairline rounded-xl px-4 py-3 text-tinta shadow-suave " +
-  "focus:outline-none focus:ring-2 focus:ring-primary/40 " +
-  "disabled:opacity-50 disabled:cursor-not-allowed";
 
 export default function AgregarMateriaForm({
   materias,
@@ -50,7 +48,7 @@ export default function AgregarMateriaForm({
   recuperar = false,
 }: {
   materias: MateriaOpcion[];
-  profesores: string[];
+  profesores: ProfesorOpcion[];
   anio: number;
   tipo: TipoPeriodo;
   bloqueSugerido?: string | null;
@@ -159,25 +157,10 @@ export default function AgregarMateriaForm({
         </div>
       )}
 
-      {/* Profesor (opcional, autocompletado con posibilidad de crear) */}
-      <div>
-        <label htmlFor="profesorNombre" className="block text-16-medium font-semibold mb-2">
-          Profesor <span className="text-black-300 font-normal">(opcional)</span>
-        </label>
-        <input
-          id="profesorNombre"
-          name="profesorNombre"
-          className={campo}
-          list="lista-profesores"
-          placeholder="Escribe o elige un profesor"
-          autoComplete="off"
-        />
-        <datalist id="lista-profesores">
-          {profesores.map((p) => (
-            <option key={p} value={p} />
-          ))}
-        </datalist>
-      </div>
+      {/* Profesor: se ELIGE del catálogo verificado. Antes era un <input> con
+          <datalist>, que solo sugiere y no restringe: se podía escribir
+          cualquier cosa y quedaba en un catálogo compartido. */}
+      <SelectorProfesor profesores={profesores} />
 
       {/* Esquema de evaluación: sólo si la materia tiene créditos */}
       {materia && !calificable && (

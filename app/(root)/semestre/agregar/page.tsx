@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
+import { profesoresElegibles } from "@/lib/catalogoProfesores";
 import {
   esMarcadorDeElectiva,
   nombrePeriodo,
@@ -104,13 +105,9 @@ export default async function AgregarPage({
     }
   }
 
-  const profesores = (
-    await prisma.profesor.findMany({
-      where: { universidadId: perfil.universidadId },
-      select: { nombre: true },
-      orderBy: { nombre: "asc" },
-    })
-  ).map((p) => p.nombre);
+  // Solo los verificados, y con su id: el estudiante ELIGE de esta lista, ya no
+  // escribe un nombre. Ver lib/catalogoProfesores.ts.
+  const profesores = await profesoresElegibles(perfil.universidadId);
 
   return (
     <section className="section_container">

@@ -21,8 +21,10 @@ import type { MateriaOfrecida } from "@/lib/materiasOfrecidas";
 
 // Materias y créditos cambian solo al sembrar o importar planes: ventana larga.
 const TTL_CATALOGO_MS = 30 * 60 * 1000;
-// Los profesores los crean los propios estudiantes: ventana corta para que uno
-// recién agregado aparezca pronto en las sugerencias.
+// Los profesores ya NO los crean los estudiantes: es un listado oficial que se
+// carga a mano (ver lib/catalogoProfesores.ts). Aun así la ventana sigue corta,
+// para que al añadir profesores nuevos al catálogo aparezcan sin esperar media
+// hora ni reiniciar.
 const TTL_PROFESORES_MS = 2 * 60 * 1000;
 
 // Tope duro de filas leídas. Hoy el catálogo cabe de sobra (~2,000 materias);
@@ -111,12 +113,19 @@ export function materiasDeUniversidadPorNombre(nombre: string): Promise<MateriaC
   );
 }
 
-/** Nombres de profesores de una universidad por nombre de universidad. Cacheado. */
+/**
+ * Nombres de profesores de una universidad por nombre de universidad. Cacheado.
+ *
+ * SOLO LOS VERIFICADOS. Esta lista la lee la calculadora pública, que no pide
+ * sesión, así que era la vitrina más expuesta del catálogo compartido: lo que un
+ * usuario escribiera aquí lo veía cualquiera con el enlace. Ver
+ * lib/catalogoProfesores.ts para el porqué completo.
+ */
 export function profesoresDeUniversidadPorNombre(nombre: string): Promise<string[]> {
   return cacheado(`profesores:nombre:${nombre}`, TTL_PROFESORES_MS, async () =>
     (
       await prisma.profesor.findMany({
-        where: { universidad: { nombre } },
+        where: { universidad: { nombre }, verificado: true },
         select: { nombre: true },
         take: TOPE_FILAS,
       })

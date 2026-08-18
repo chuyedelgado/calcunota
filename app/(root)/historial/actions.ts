@@ -10,9 +10,9 @@ import {
   type Letra,
   type TipoPeriodo,
 } from "@/lib/calculos";
-import { buscar, nombreProfesor } from "@/lib/texto";
+import { buscar } from "@/lib/texto";
 import { materiasDeUniversidad } from "@/lib/catalogo";
-import { validarNombreProfesor } from "@/lib/profesor";
+import { resolverProfesores } from "@/lib/catalogoProfesores";
 import { aliasDeMateria } from "@/lib/alias";
 
 async function perfilDeSesion() {
@@ -83,7 +83,8 @@ export type ItemHistorial = {
   tipo: TipoPeriodo;
   /** null solo para materias sin créditos (se marcan aprobadas sin calificar). */
   letra: Letra | null;
-  profesorNombre?: string | null;
+  /** Id de un profesor del catálogo verificado. Ya no se acepta un nombre. */
+  profesorId?: string | null;
 };
 
 export type CursoGuardado = {
@@ -117,7 +118,7 @@ export async function guardarHistorial(items: ItemHistorial[]): Promise<Resultad
     letra: Letra | null;
     puntos: number | null;
     estado: "APROBADO" | "REPROBADO";
-    profesorNombre: string | null;
+    profesorId: string | null;
   };
 
   const resueltos: Resuelto[] = [];
@@ -168,11 +169,6 @@ export async function guardarHistorial(items: ItemHistorial[]): Promise<Resultad
       estado = letraAprueba(letra) ? "APROBADO" : "REPROBADO";
     }
 
-    // El nombre entra al catálogo COMPARTIDO: se valida antes de escribirlo, y
-    // se valida aquí (no al hacer el upsert) para no dejar el lote a medio
-    // guardar por un nombre inadmisible en la última materia.
-    const vProf = validarNombreProfesor(it.profesorNombre);
-    if (!vProf.ok) return { ok: false, error: vProf.error, guardados: [] };
 
     resueltos.push({
       materiaId,
@@ -183,9 +179,15 @@ export async function guardarHistorial(items: ItemHistorial[]): Promise<Resultad
       letra,
       puntos,
       estado,
-      profesorNombre: vProf.nombre || null,
+      profesorId: String(it.profesorId ?? "").trim() || null,
     });
   }
+
+  // Los profesores se resuelven en bloque ANTES de escribir nada: ninguno se
+  // crea, y un id inválido aborta el lote entero en vez de dejarlo a medias.
+  const rProfs = await resolverProfesores(perfil.universidadId, resueltos.map((r) => r.profesorId));
+  if (!rProfs.ok) return { ok: false, error: rProfs.error, guardados: [] };
+  const profIdValido = rProfs.porId;
 
   // Secuencias por materia (existentes + este lote) para detectar repeticiones.
   const existentes = await prisma.curso.findMany({
@@ -213,17 +215,11 @@ export async function guardarHistorial(items: ItemHistorial[]): Promise<Resultad
       select: { id: true },
     });
 
-    let profesorId: string | undefined;
-    const nombre = r.profesorNombre?.trim() ? nombreProfesor(r.profesorNombre) : "";
-    if (nombre) {
-      const prof = await prisma.profesor.upsert({
-        where: { universidadId_nombre: { universidadId: perfil.universidadId, nombre } },
-        create: { nombre, universidadId: perfil.universidadId, verificado: false },
-        update: {},
-        select: { id: true },
-      });
-      profesorId = prof.id;
-    }
+    // Ya resuelto arriba contra el catálogo verificado, antes del bucle: así un
+    // id malo no deja el lote a medio guardar.
+    const profesorId: string | undefined = r.profesorId
+      ? (profIdValido.get(r.profesorId) ?? undefined)
+      : undefined;
 
     try {
       const c = await prisma.curso.create({
