@@ -1,5 +1,9 @@
 import { describe, it, expect } from "vitest";
-import { nombreCortoProfesor, validarNombreProfesor } from "./profesor";
+import {
+  nombreCortoProfesor,
+  nombresCortosDeCatalogo,
+  validarNombreProfesor,
+} from "./profesor";
 
 // Casos REALES del directorio de la UTP (FISC). Cada uno está contrastado con el
 // correo institucional del docente, que la UTP forma como nombre.apellido@ y es
@@ -90,5 +94,54 @@ describe("apellidos compuestos declarados", () => {
       "Jacqueline Sanchez",
     );
     expect(nombreCortoProfesor("Sanchez Sanchez, Marlina Elizabeth")).toBe("Marlina Sanchez");
+  });
+});
+
+describe("nombresCortosDeCatalogo", () => {
+  const p = (id: string, nombre: string) => ({ id, nombre });
+
+  it("sin choques, deja el nombre corto", () => {
+    const m = nombresCortosDeCatalogo([p("1", "Afranchi Murillo, Aldo"), p("2", "Wong Diaz, David")]);
+    expect(m.get("1")).toBe("Aldo Afranchi");
+    expect(m.get("2")).toBe("David Wong");
+  });
+
+  it("dos personas distintas con el mismo corto se separan por el segundo apellido", () => {
+    // Caso REAL de Ingeniería Civil: dos Everardo Cristobal Meza.
+    const m = nombresCortosDeCatalogo([
+      p("1", "Meza Macias, Everardo Cristobal"),
+      p("2", "Meza Diaz, Everardo Cristobal"),
+    ]);
+    expect(m.get("1")).toBe("Everardo Meza Macias");
+    expect(m.get("2")).toBe("Everardo Meza Diaz");
+    expect(m.get("1")).not.toBe(m.get("2"));
+  });
+
+  it("solo se alargan los que chocan, no el resto", () => {
+    const m = nombresCortosDeCatalogo([
+      p("1", "Meza Macias, Everardo Cristobal"),
+      p("2", "Meza Diaz, Everardo Cristobal"),
+      p("3", "Wong Diaz, David"),
+    ]);
+    expect(m.get("3")).toBe("David Wong");
+  });
+
+  it("ignora tildes al detectar el choque", () => {
+    const m = nombresCortosDeCatalogo([
+      p("1", "Nuñez Perez, Maria"),
+      p("2", "Nunez Gomez, Maria"),
+    ]);
+    expect(m.get("1")).not.toBe(m.get("2"));
+  });
+});
+
+describe("nombres de pila compuestos", () => {
+  it("no parte un nombre chino por la mitad", () => {
+    // Su correo es kalai.ng@utp.ac.pa: "Ka Lai" es UN nombre.
+    expect(nombreCortoProfesor("Ng Puga, Ka Lai Nieve")).toBe("Ka Lai Ng");
+  });
+
+  it("no arrastra a otros que empiezan por Ka", () => {
+    expect(nombreCortoProfesor("Perez, Ka Miguel")).toBe("Ka Perez");
   });
 });

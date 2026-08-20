@@ -100,6 +100,15 @@ const COMPUESTOS = new Set(["mc", "mac", "van", "von", "da", "di"]);
  */
 const COMPUESTOS_CONOCIDOS = new Set(["sanchez galan"]);
 
+/**
+ * Nombres de pila que son UNO solo aunque lleven espacio. Sin esto, "Ng Puga,
+ * Ka Lai Nieve" se mostraría como "Ka Ng", partiendo por la mitad un nombre
+ * chino. Su correo (kalai.ng@utp.ac.pa) lo confirma.
+ *
+ * Misma regla que arriba: se declaran uno a uno y con motivo.
+ */
+const NOMBRES_COMPUESTOS = new Set(["ka lai"]);
+
 export function nombreCortoProfesor(nombre: string): string {
   const [apellidos = "", nombres = ""] = nombre.split(",");
   // Sin coma no se sabe dónde acaba el apellido: se devuelve tal cual antes que
@@ -120,6 +129,55 @@ export function nombreCortoProfesor(nombre: string): string {
     }
   }
 
-  const primerNombre = nombres.trim().split(/\s+/).filter(Boolean)[0] ?? "";
+  const pilas = nombres.trim().split(/\s+/).filter(Boolean);
+  let primerNombre = pilas[0] ?? "";
+  if (pilas.length > 1) {
+    const dosPilas = `${pilas[0]} ${pilas[1]}`;
+    if (NOMBRES_COMPUESTOS.has(dosPilas.toLocaleLowerCase("es"))) primerNombre = dosPilas;
+  }
   return [primerNombre, apellido].filter(Boolean).join(" ");
+}
+
+/**
+ * Nombres cortos para TODO el catálogo, garantizando que no haya dos iguales.
+ *
+ * POR QUÉ HACE FALTA. "Primer nombre + primer apellido" no es único: en la
+ * Facultad de Ingeniería Civil conviven MEZA MACIAS, EVERARDO CRISTOBAL y MEZA
+ * DIAZ, EVERARDO CRISTOBAL. Son DOS personas distintas, y enseñar "Everardo
+ * Meza" dos veces en el desplegable obliga a elegir a ciegas.
+ *
+ * Cuando dos chocan se les añade el segundo apellido, y solo a ellos: alargar
+ * los 220 nombres para resolver un choque de dos es empeorar el 99% para
+ * arreglar el 1%. Si aun así siguieran empatados se recurre al nombre completo,
+ * que es feo pero nunca miente.
+ */
+export function nombresCortosDeCatalogo<T extends { id: string; nombre: string }>(
+  profesores: T[],
+): Map<string, string> {
+  const clave = (s: string) => s.toLocaleLowerCase("es").normalize("NFD").replace(/[̀-ͯ]/g, "");
+
+  const grupos = new Map<string, T[]>();
+  for (const p of profesores) {
+    const k = clave(nombreCortoProfesor(p.nombre));
+    if (!grupos.has(k)) grupos.set(k, []);
+    grupos.get(k)!.push(p);
+  }
+
+  const salida = new Map<string, string>();
+  for (const grupo of grupos.values()) {
+    if (grupo.length === 1) {
+      salida.set(grupo[0].id, nombreCortoProfesor(grupo[0].nombre));
+      continue;
+    }
+    for (const p of grupo) {
+      const [apellidos = ""] = p.nombre.split(",");
+      const partes = apellidos.trim().split(/\s+/).filter(Boolean);
+      const corto = nombreCortoProfesor(p.nombre);
+      // El segundo apellido es la primera palabra que el corto aún no incluye.
+      const yaUsadas = clave(corto).split(" ");
+      const extra = partes.find((x) => !yaUsadas.includes(clave(x)));
+      salida.set(p.id, extra ? `${corto} ${extra}` : p.nombre);
+    }
+  }
+  return salida;
 }
