@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
+import { nombreCortoProfesor } from "@/lib/profesor";
 import { Button } from "@/components/ui/button";
 import { esCalificable, formatearNota, nombrePeriodo, type TipoPeriodo } from "@/lib/calculos";
 import CalculadoraMateria from "./CalculadoraMateria";
@@ -107,7 +108,7 @@ export default async function CursoPage({ params }: { params: Promise<{ cursoId:
       <h1 className="text-30-bold mt-4 text-tinta">{curso.materia.nombre}</h1>
       <p className="text-[14px] !text-black-300 mt-1.5">
         {curso.materia.codigo} · {curso.creditos} créditos
-        {curso.profesor ? ` · ${curso.profesor.nombre}` : " · Sin profesor"} · {periodoLabel}
+        {curso.profesor ? ` · ${nombreCortoProfesor(curso.profesor.nombre)}` : " · Sin profesor"} · {periodoLabel}
       </p>
       {curso.fundamental && (
         <span className="inline-flex items-center mt-3 text-[13px] font-semibold !text-ambar-fuerte bg-ambar-suave border border-ambar-fuerte/30 rounded-full px-3 py-1">
@@ -196,7 +197,7 @@ export default async function CursoPage({ params }: { params: Promise<{ cursoId:
     notas: s.notas,
     ...(s.subsecciones.length > 0
       ? {
-          profesorNombre: s.profesor?.nombre ?? null,
+          profesorNombre: s.profesor ? nombreCortoProfesor(s.profesor.nombre) : null,
           subsecciones: s.subsecciones.map((sub) => ({
             id: sub.id,
             nombre: sub.nombre,

@@ -3,6 +3,7 @@
 import { useId, useMemo, useState } from "react";
 import { Check, Search } from "lucide-react";
 import { buscar } from "@/lib/texto";
+import { nombreCortoProfesor } from "@/lib/profesor";
 import type { ProfesorOpcion } from "@/lib/catalogoProfesores";
 
 /**
@@ -77,7 +78,7 @@ export default function SelectorProfesor({
                      hover:border-primary/50 transition-colors flex items-center justify-between gap-3"
         >
           <span className={`min-w-0 ${seleccionado ? "text-tinta" : "!text-black-300"}`}>
-            {seleccionado ? seleccionado.nombre : "Sin profesor"}
+            {seleccionado ? nombreCortoProfesor(seleccionado.nombre) : "Sin profesor"}
           </span>
           <span className="shrink-0 text-14-normal font-semibold !text-primary-ink">
             {seleccionado ? "Cambiar" : "Elegir"}
@@ -145,7 +146,9 @@ export default function SelectorProfesor({
                       {p.id === elegido && (
                         <Check size={16} strokeWidth={3} className="!text-primary-ink" aria-hidden />
                       )}
-                      {p.nombre}
+                      {/* Se muestra corto; la BÚSQUEDA sigue mirando el nombre
+                          completo, así que el apellido materno también encuentra. */}
+                      {nombreCortoProfesor(p.nombre)}
                     </span>
                   </button>
                 ))}

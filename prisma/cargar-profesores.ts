@@ -108,19 +108,34 @@ async function main() {
       continue;
     }
 
-    // SE GUARDA LA MAYÚSCULA DEL FICHERO, no la que produce nombreProfesor().
+    // LA FUENTE MANDA en la capitalización, con UNA excepción: cuando viene
+    // todo en mayúsculas.
     //
-    // Esa función no recapitaliza tras apóstrofo ni guion (deuda #7 de
-    // CLAUDE.md), así que convierte "PÉREZ-SÁENZ" en "Pérez-sáenz" y "D'ANGELO"
-    // en "D'angelo". Con nombres que escribe un estudiante eso era cosmético;
-    // aquí no: este listado es el OFICIAL y se marca como verificado, y un
-    // apellido mal escrito en la lista buena rompe justo la credibilidad que se
-    // está intentando recuperar. lib/texto.ts es de solo lectura, así que la
-    // decisión se toma aquí: la fuente manda, nosotros no la "arreglamos".
+    // Por qué la regla general. nombreProfesor() no recapitaliza tras apóstrofo
+    // ni guion (deuda #7 de CLAUDE.md): convierte "Pérez-Sáenz" en "Pérez-sáenz"
+    // y "D'Angelo" en "D'angelo". Este listado es el OFICIAL y se marca como
+    // verificado; un apellido mal escrito en la lista buena rompe justo la
+    // credibilidad que se intenta recuperar. lib/texto.ts es de solo lectura,
+    // así que la decisión se toma aquí: no "arreglamos" la fuente.
     //
-    // Solo se colapsan los espacios. El deduplicado sí ignora mayúsculas y
-    // tildes, para que dos grafías del mismo profesor no creen dos filas.
-    const nombre = crudo.trim().replace(/\s+/g, " ");
+    // Por qué la excepción. El directorio de la UTP publica los nombres en
+    // MAYÚSCULAS ("AFRANCHI MURILLO, ALDO"). Eso no es una capitalización que
+    // respetar: es la AUSENCIA de ella, y dejarla tal cual pondría el
+    // desplegable a gritos. Ahí sí se convierte a Título.
+    //
+    // Riesgo asumido y comprobado: si un nombre en mayúsculas llevara apóstrofo
+    // o guion, la deuda #7 lo estropearía. Ninguno de los 87 de la FISC lo
+    // lleva; el script avisa si aparece uno.
+    const limpio = crudo.trim().replace(/\s+/g, " ");
+    const soloMayusculas = limpio === limpio.toLocaleUpperCase("es");
+    if (soloMayusculas && /['’-]/.test(limpio)) {
+      malos.push({
+        entrada: crudo,
+        motivo: "va en MAYÚSCULAS y lleva apóstrofo o guion: revísalo y cárgalo ya capitalizado",
+      });
+      continue;
+    }
+    const nombre = soloMayusculas ? nombreProfesor(limpio) : limpio;
     const clave = nombreProfesor(v.nombre).toLocaleLowerCase("es");
     if (!buenos.has(clave)) buenos.set(clave, nombre);
   }

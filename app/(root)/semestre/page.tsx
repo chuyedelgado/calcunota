@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
+import { nombreCortoProfesor } from "@/lib/profesor";
 import { Button } from "@/components/ui/button";
 import { calcularEstadoMateria, formatearNota, periodoDeFecha, type Letra, type TipoPeriodo } from "@/lib/calculos";
 import { calcularIndiceDesdeCursos } from "@/lib/indice";
@@ -278,7 +279,7 @@ export default async function SemestrePage({
                     <p className="text-20-medium font-semibold">{c.materia.nombre}</p>
                     <p className="text-16-medium text-black-300">
                       {c.materia.codigo} · {c.creditos} créditos
-                      {c.profesor ? ` · ${c.profesor.nombre}` : " · Sin profesor"}
+                      {c.profesor ? ` · ${nombreCortoProfesor(c.profesor.nombre)}` : " · Sin profesor"}
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">

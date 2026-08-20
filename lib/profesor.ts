@@ -16,11 +16,17 @@ import { nombreProfesor } from "@/lib/texto";
 export const MAX_NOMBRE_PROFESOR = 60;
 const MIN_NOMBRE_PROFESOR = 2;
 
-// Letras (con tildes y ñ), espacios, puntos, guiones y apóstrofos. Nada más:
-// ni dígitos, ni emoji, ni signos de puntuación que permitan maquetar el
+// Letras (con tildes y ñ), espacios, puntos, guiones, apóstrofos Y COMA. Nada
+// más: ni dígitos, ni emoji, ni signos de puntuación que permitan maquetar el
 // desplegable ajeno. \p{L} cubre el alfabeto y \p{M} las marcas diacríticas que
 // quedan sueltas cuando el texto llega descompuesto (NFD).
-const PERMITIDOS = /^[\p{L}\p{M}][\p{L}\p{M} .'’-]*$/u;
+//
+// La coma entra porque el nombre se guarda como "Apellidos, Nombres", que es el
+// formato del directorio oficial y lo único que marca dónde acaban los
+// apellidos (ver nombreCortoProfesor). Es inofensiva: no permite maquetar nada,
+// y desde que el estudiante no puede dar de alta profesores este validador solo
+// se aplica al cargador del listado oficial.
+const PERMITIDOS = /^[\p{L}\p{M}][\p{L}\p{M} .,'’-]*$/u;
 
 export type NombreValidado =
   | { ok: true; nombre: string }
@@ -53,4 +59,67 @@ export function validarNombreProfesor(entrada: string | null | undefined): Nombr
     };
   }
   return { ok: true, nombre };
+}
+
+/**
+ * Nombre para MOSTRAR: primer nombre y primer apellido.
+ *
+ * "Alvarado Barroso de Araya, Amarilis de los Angeles" → "Amarilis Alvarado".
+ *
+ * POR QUÉ SE GUARDA EL NOMBRE COMPLETO Y SE ACORTA AQUÍ, y no al revés. La
+ * clave única del catálogo es (universidadId, nombre): si se guardara el nombre
+ * corto, dos docentes que se redujeran al mismo texto se fundirían en UNA SOLA
+ * FILA sin avisar, y con cursos ya apuntando ahí no habría forma de notarlo.
+ * En la FISC no choca ninguno de los 87, pero es una facultad de diez.
+ * Guardando el completo, además, el estudiante encuentra a su profesor
+ * escribiendo el apellido materno.
+ *
+ * POR QUÉ EL NOMBRE SE GUARDA COMO "Apellidos, Nombres". Es el formato del
+ * directorio oficial de la UTP y es el único que dice DÓNDE acaban los apellidos
+ * y empiezan los nombres. En "Amarilis de los Angeles Alvarado Barroso" esa
+ * frontera se pierde y el acortado se vuelve adivinanza.
+ */
+
+/** Partículas que no son un apellido por sí solas: "de", "de la"… */
+const PARTICULAS = new Set(["de", "del", "la", "las", "los", "y", "san", "santa"]);
+
+/**
+ * Prefijos que forman UN apellido con la palabra siguiente. Sin esto,
+ * "Mc Lean Ruiz, Jose Antonio" se mostraría como "Jose Mc". El correo
+ * institucional del docente (jose.mclean@utp.ac.pa) lo confirma.
+ */
+const COMPUESTOS = new Set(["mc", "mac", "van", "von", "da", "di"]);
+
+/**
+ * Apellidos compuestos que no se detectan por un prefijo y hay que declarar.
+ * Se añaden UNO A UNO y con motivo, nunca por parecido: partir mal el apellido
+ * de alguien es escribir mal su nombre.
+ *
+ * - "sanchez galan": el propio correo de la UTP lo trata como una unidad
+ *   (javier.sanchezgalan@utp.ac.pa) y así se decidió mostrarlo.
+ */
+const COMPUESTOS_CONOCIDOS = new Set(["sanchez galan"]);
+
+export function nombreCortoProfesor(nombre: string): string {
+  const [apellidos = "", nombres = ""] = nombre.split(",");
+  // Sin coma no se sabe dónde acaba el apellido: se devuelve tal cual antes que
+  // inventar un corte.
+  if (!nombres.trim()) return nombre.trim();
+
+  const partes = apellidos.trim().split(/\s+/).filter(Boolean);
+  let apellido = partes[0] ?? "";
+  if (partes.length > 1) {
+    const primera = partes[0].toLocaleLowerCase("es");
+    const dos = `${partes[0]} ${partes[1]}`;
+    if (
+      PARTICULAS.has(primera) ||
+      COMPUESTOS.has(primera) ||
+      COMPUESTOS_CONOCIDOS.has(dos.toLocaleLowerCase("es"))
+    ) {
+      apellido = dos;
+    }
+  }
+
+  const primerNombre = nombres.trim().split(/\s+/).filter(Boolean)[0] ?? "";
+  return [primerNombre, apellido].filter(Boolean).join(" ");
 }

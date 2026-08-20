@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
+import { nombreCortoProfesor } from "@/lib/profesor";
 import {
   APROBACION_NORMAL,
   calcularEstadoMateria,
@@ -73,7 +74,7 @@ async function cargarSecciones(cursoId: string): Promise<SeccionData[]> {
     notas: s.notas,
     ...(s.subsecciones.length > 0
       ? {
-          profesorNombre: s.profesor?.nombre ?? null,
+          profesorNombre: s.profesor ? nombreCortoProfesor(s.profesor.nombre) : null,
           subsecciones: s.subsecciones.map((sub) => ({
             id: sub.id,
             nombre: sub.nombre,
@@ -488,7 +489,7 @@ export async function prepararCierre(cursoId: string): Promise<DatosCierre> {
     ok: true,
     propuesta,
     completa,
-    profesorActual: curso.profesor?.nombre ?? null,
+    profesorActual: curso.profesor ? nombreCortoProfesor(curso.profesor.nombre) : null,
     profesores,
     cursosCerrados,
   };
