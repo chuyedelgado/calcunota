@@ -145,6 +145,8 @@ export default async function PerfilPage() {
           <Image
             src={usuario.image}
             alt=""
+            // Directo de Google, sin pasar por el optimizador (ver next.config.ts).
+            unoptimized
             width={56}
             height={56}
             className="rounded-full border border-hairline shrink-0"

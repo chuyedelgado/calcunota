@@ -77,8 +77,15 @@ const nextConfig: NextConfig = {
   // No revela la versión del framework en las respuestas.
   poweredByHeader: false,
   images: {
-    // Fotos de perfil de Google (avatar del Navbar).
-    remotePatterns: [{ protocol: "https", hostname: "*.googleusercontent.com" }],
+    // Fotos de perfil de Google. Acotado al host y la ruta de los avatares: con el
+    // comodín *.googleusercontent.com el optimizador de imágenes servía de proxy
+    // para cualquier contenido de Google (Drive, Docs...) y procesaba con sharp
+    // archivos ajenos. Los <Image> de avatar van además con `unoptimized`, así
+    // que el navegador los pide directo a Google y esto queda como red de
+    // seguridad por si alguien vuelve a quitar ese atributo.
+    remotePatterns: [
+      { protocol: "https", hostname: "lh3.googleusercontent.com", pathname: "/a/**" },
+    ],
   },
   async headers() {
     return [{ source: "/:path*", headers: cabecerasSeguridad }];

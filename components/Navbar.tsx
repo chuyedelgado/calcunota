@@ -104,6 +104,8 @@ export default function Navbar({ usuario }: { usuario: UsuarioNav | null }) {
                       <Image
                         src={usuario.imagen}
                         alt=""
+                        // Directo de Google, sin pasar por el optimizador (ver next.config.ts).
+                        unoptimized
                         width={36}
                         height={36}
                         className="rounded-full border-2 border-borde"
