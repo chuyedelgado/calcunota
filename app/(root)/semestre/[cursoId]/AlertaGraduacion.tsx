@@ -3,11 +3,11 @@
 import Link from "next/link";
 import {
   APROBACION_FUNDAMENTAL,
-  APROBACION_NORMAL,
   calcularEstadoMateria,
-  habilitaGraduacion,
+  notaARango,
   proyectar,
 } from "@/lib/calculos";
+import { notaHabilitaGraduacion } from "@/lib/resultadoCurso";
 import { aEval, type SeccionUI } from "@/components/calculadora/tipos";
 
 const toEval = aEval;
@@ -24,8 +24,11 @@ function tieneAlgunaNota(secciones: SeccionUI[]): boolean {
 // Alerta de bloqueo de graduación para una materia FUNDAMENTAL en curso. En la
 // UTP, una fundamental aprobada con D deja avanzar pero no graduarse: hace falta
 // C (71) o más. Es la alerta que llega a tiempo, cuando el estudiante todavía
-// puede reaccionar. No reimplementa la lógica: usa habilitaGraduacion() sobre la
-// nota mínima asegurada y la máxima alcanzable, y proyectar() para el número.
+// puede reaccionar. No reimplementa la lógica: decide con la LETRA truncada de
+// la nota mínima asegurada y de la máxima alcanzable (notaHabilitaGraduacion), y
+// usa proyectar() para el número. No con habilitaGraduacion(), que compara la
+// nota en crudo: un 71 exacto que la coma flotante deja en 70.99999999999999 es
+// C para la UTP, pero esa función respondía que no.
 //
 // Solo aplica a materias fundamentales con al menos una nota registrada; en
 // cualquier otro caso no muestra nada.
@@ -45,8 +48,8 @@ export default function AlertaGraduacion({
 
   // La C queda asegurada si el mínimo garantizado (nota actual, con 0 en lo que
   // falta) ya habilita graduación; sigue alcanzable si la máxima lo hace.
-  const cAsegurada = habilitaGraduacion(estado.notaActual, fundamental);
-  const cAlcanzable = habilitaGraduacion(estado.notaMaxima, fundamental);
+  const cAsegurada = notaHabilitaGraduacion(estado.notaActual, fundamental);
+  const cAlcanzable = notaHabilitaGraduacion(estado.notaMaxima, fundamental);
 
   // ESTADO 3 — la C ya está asegurada.
   if (cAsegurada) {
@@ -78,7 +81,7 @@ export default function AlertaGraduacion({
   // La C ya no es alcanzable. Solo es un bloqueo de graduación si al menos
   // aprobará (D): si ni siquiera puede aprobar, reprueba y repetirá por la F, no
   // por esta regla, así que aquí no se dice nada.
-  if (estado.notaMaxima < APROBACION_NORMAL) return null;
+  if (!notaARango(estado.notaMaxima).aprueba) return null;
 
   // ESTADO 2 — la C ya no es alcanzable, pero sí aprobar. Caso crítico.
   return (

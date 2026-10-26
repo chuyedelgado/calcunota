@@ -4,6 +4,7 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { calcularIndiceDesdeCursos } from "@/lib/indice";
 import { calcularAvance } from "@/lib/avance";
+import { creditosPlanRestantes } from "@/lib/proyeccionCarrera";
 import { esMarcadorDeElectiva, type Letra, type TipoPeriodo } from "@/lib/calculos";
 import { cerrarSesion } from "../nav-actions";
 import type { FacultadArbol } from "../onboarding/OnboardingForm";
@@ -124,6 +125,15 @@ export default async function PerfilPage() {
     })),
   );
 
+  // Denominador de la proyección al objetivo, igual que en /carrera: lo que
+  // falta sale del AVANCE (créditos del plan aún sin cumplir), no de restar los
+  // créditos del índice al total del plan. Una F suma créditos al índice sin
+  // cumplir nada del plan; restarla "acortaba" la carrera. Sin total de plan no
+  // hay proyección (ObjetivoForm la oculta con 0).
+  const totalPlan = perfil.plan.totalCreditos;
+  const totalProyeccion =
+    totalPlan > 0 ? acumulado.creditos + creditosPlanRestantes(totalPlan, creditosAprobados) : 0;
+
   const anioActual = new Date().getFullYear();
   const usuario = session.user;
   const desajuste = await medirDesajusteDePlan(perfil.id, perfil.planId);
@@ -192,7 +202,7 @@ export default async function PerfilPage() {
             objetivoInicial={perfil.indiceObjetivo}
             puntosActuales={acumulado.puntos}
             creditosActuales={acumulado.creditos}
-            totalPlan={perfil.plan.totalCreditos}
+            totalPlan={totalProyeccion}
           />
         </div>
       </div>

@@ -4,14 +4,15 @@ import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import {
-  APROBACION_NORMAL,
   esCalificable,
   notaALetra,
   notaAPuntos,
   validarSecciones,
+  type Letra,
   type TipoPeriodo,
 } from "@/lib/calculos";
-import { calcularIndiceDesdeCursos } from "@/lib/indice";
+import { calcularIndiceDesdeCursos, type CursoParaIndice } from "@/lib/indice";
+import { estadoDeCierre } from "@/lib/resultadoCurso";
 import { resolverProfesor, resolverProfesores } from "@/lib/catalogoProfesores";
 import { validarEstructuraEsquema } from "@/lib/esquema";
 import { parseTipoPeriodo } from "./periodo";
@@ -358,13 +359,15 @@ export async function cerrarSemestre(input: {
   const ids = input.cierres.map((c) => c.cursoId);
   const cursos = await prisma.curso.findMany({
     where: { id: { in: ids }, perfilId: perfil.id },
-    select: { id: true },
+    select: { id: true, creditos: true },
   });
-  const validos = new Set(cursos.map((c) => c.id));
+  const creditosDe = new Map(cursos.map((c) => [c.id, c.creditos]));
 
   for (const c of input.cierres) {
-    if (!validos.has(c.cursoId)) return { ok: false, error: "Hay un curso que no es tuyo." };
-    if (!c.retirar) {
+    const creditos = creditosDe.get(c.cursoId);
+    if (creditos === undefined) return { ok: false, error: "Hay un curso que no es tuyo." };
+    // Las de 0 créditos se aprueban sin nota: lo que mande el cliente se ignora.
+    if (!c.retirar && esCalificable(creditos)) {
       if (c.notaFinal === null || !Number.isFinite(c.notaFinal) || c.notaFinal < 0 || c.notaFinal > 100) {
         return { ok: false, error: "Cada materia necesita una nota de 0 a 100, o marcarla como retirada." };
       }
@@ -378,6 +381,13 @@ export async function cerrarSemestre(input: {
           where: { id: c.cursoId },
           data: { estado: "RETIRADO", notaFinal: null, letraFinal: null, puntos: null },
         });
+      } else if (!esCalificable(creditosDe.get(c.cursoId) ?? 0)) {
+        // Regla 5: una materia sin créditos se aprueba pero no se califica.
+        // Nunca se le guarda nota (y menos un 100): queda fuera del índice.
+        await tx.curso.update({
+          where: { id: c.cursoId },
+          data: { estado: "APROBADO", notaFinal: null, letraFinal: null, puntos: null },
+        });
       } else {
         const nota = c.notaFinal as number;
         await tx.curso.update({
@@ -386,29 +396,37 @@ export async function cerrarSemestre(input: {
             notaFinal: nota,
             letraFinal: notaALetra(nota),
             puntos: notaAPuntos(nota),
-            estado: nota >= APROBACION_NORMAL ? "APROBADO" : "REPROBADO",
+            // Del tramo de la escala (trunca), igual que la letra.
+            estado: estadoDeCierre(nota),
           },
         });
       }
     }
   });
 
-  // Índice derivado, recalculado al leer (no se persiste).
+  // Índice derivado, recalculado al leer (no se persiste). Cuentan los cursos
+  // con nota Y los que solo tienen letra (historial importado o cargado a mano):
+  // filtrar solo por notaFinal daba un acumulado distinto al de /carrera.
   const cerrados = await prisma.curso.findMany({
-    where: { perfilId: perfil.id, notaFinal: { not: null } },
+    where: {
+      perfilId: perfil.id,
+      OR: [{ notaFinal: { not: null } }, { letraFinal: { not: null } }],
+    },
     select: {
       id: true,
       materiaId: true,
       creditos: true,
       notaFinal: true,
+      letraFinal: true,
       periodo: { select: { anio: true, tipo: true } },
     },
   });
-  const todos = cerrados.map((c) => ({
+  const todos: CursoParaIndice[] = cerrados.map((c) => ({
     id: c.id,
     materiaId: c.materiaId,
     creditos: c.creditos,
     notaFinal: c.notaFinal,
+    letra: c.notaFinal === null ? (c.letraFinal as Letra | null) : null,
     periodo: { anio: c.periodo.anio, tipo: c.periodo.tipo as TipoPeriodo },
   }));
   const acumulado = calcularIndiceDesdeCursos(todos);

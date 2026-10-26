@@ -2,7 +2,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
-import { calcularEstadoMateria, nombrePeriodo, periodoDeFecha } from "@/lib/calculos";
+import { nombrePeriodo, periodoDeFecha } from "@/lib/calculos";
+import { propuestaDeCierre } from "@/lib/resultadoCurso";
 import { parseAnioPeriodo, parseTipoPeriodo } from "../periodo";
 import CerrarSemestreForm, { type CursoAcerrar } from "./CerrarSemestreForm";
 
@@ -35,12 +36,24 @@ export default async function CerrarSemestrePage({
       creditos: true,
       fundamental: true,
       materia: { select: { codigo: true, nombre: true } },
+      // Raíces con sus subsecciones, como en semestre/page.tsx. Sin el filtro,
+      // un laboratorio llegaba plano: el grupo sin notas impedía proponer nota y
+      // sus subsecciones se sumaban con su porcentaje relativo como si fuera total.
       secciones: {
+        where: { seccionPadreId: null },
         select: {
           nombre: true,
           porcentaje: true,
           cantidad: true,
           notas: { select: { puntaje: true, puntajeMax: true } },
+          subsecciones: {
+            select: {
+              nombre: true,
+              porcentaje: true,
+              cantidad: true,
+              notas: { select: { puntaje: true, puntajeMax: true } },
+            },
+          },
         },
       },
     },
@@ -48,22 +61,17 @@ export default async function CerrarSemestrePage({
   });
 
   const items: CursoAcerrar[] = cursos.map((c) => {
-    const seccionesEval = c.secciones.map((s) => ({
-      nombre: s.nombre,
-      porcentaje: s.porcentaje,
-      cantidad: s.cantidad,
-      notas: s.notas.map((n) => ({ puntaje: n.puntaje, puntajeMax: n.puntajeMax })),
-    }));
-    const completa =
-      seccionesEval.length > 0 &&
-      seccionesEval.every((s) => s.notas.length > 0 && s.notas.every((n) => n.puntaje !== null));
+    const { propuesta, notaActual, algunaNota } = propuestaDeCierre(c.secciones);
     return {
       id: c.id,
       codigo: c.materia.codigo,
       nombre: c.materia.nombre,
       creditos: c.creditos,
       fundamental: c.fundamental,
-      propuesta: completa ? calcularEstadoMateria(seccionesEval).notaActual : null,
+      propuesta,
+      // Lo asegurado hasta ahora, para orientar cuando faltan notas. Solo si ya
+      // hay algo anotado: un "vas en 0" de un esquema vacío no dice nada.
+      vasEn: propuesta === null && algunaNota ? notaActual : null,
     };
   });
 

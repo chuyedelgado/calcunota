@@ -58,6 +58,39 @@ export function proyectarObjetivoCarrera(
   };
 }
 
+/**
+ * Créditos del plan que faltan por cumplir: total del plan menos el AVANCE
+ * (requisitos del plan satisfechos, lib/avance.ts). Nunca menos que cero.
+ */
+export function creditosPlanRestantes(totalPlan: number, creditosAvance: number): number {
+  return Math.max(0, totalPlan - creditosAvance);
+}
+
+/**
+ * Proyección al objetivo con los créditos que faltan medidos sobre el PLAN.
+ *
+ * Por qué no basta `proyectarObjetivoCarrera(puntos, creditosIndice, totalPlan)`:
+ * eso calcula lo que falta como `totalPlan − créditos del índice`, y el índice
+ * cuenta cursos con nota, no requisitos. Una F suma sus créditos al
+ * denominador sin cumplir nada del plan, y una materia fuera del pénsum
+ * tampoco; las dos "acortaban" la carrera en la proyección. Lo que falta es lo
+ * que falta del plan (avance), y esos créditos se suman a los que ya pesan en
+ * el índice: el denominador final es `créditos del índice + restantes`.
+ *
+ * No se unifican índice y avance: cada número sale de su propia cuenta y aquí
+ * solo se combinan para responder "qué promedio necesito en lo que me queda".
+ */
+export function proyectarObjetivoConAvance(
+  puntosActuales: number,
+  creditosIndice: number,
+  creditosAvance: number,
+  totalPlan: number,
+  objetivo: number,
+): ProyeccionCarrera {
+  const restantes = creditosPlanRestantes(totalPlan, creditosAvance);
+  return proyectarObjetivoCarrera(puntosActuales, creditosIndice, creditosIndice + restantes, objetivo);
+}
+
 // Traduce un promedio de puntos-por-crédito (0-3) a una referencia de letra.
 // A=3, B=2, C=1, D=0. Entre enteros, "entre X y Y" para no engañar.
 const PUNTOS_LETRA = ["D", "C", "B", "A"] as const;

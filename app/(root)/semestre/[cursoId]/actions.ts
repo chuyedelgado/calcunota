@@ -5,8 +5,6 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { nombreCortoProfesor } from "@/lib/profesor";
 import {
-  APROBACION_NORMAL,
-  calcularEstadoMateria,
   esCalificable,
   nombrePeriodo,
   notaALetra,
@@ -21,6 +19,7 @@ import {
   type ProfesorOpcion,
 } from "@/lib/catalogoProfesores";
 import { validarEstructuraEsquema } from "@/lib/esquema";
+import { estadoDeCierre, propuestaDeCierre } from "@/lib/resultadoCurso";
 import type { SeccionData } from "./tipos";
 
 async function perfilDeSesion() {
@@ -343,16 +342,20 @@ export async function guardarEsquema(
   return { ok: true, secciones: await cargarSecciones(cursoId) };
 }
 
-// Para materias sin créditos: se aprueban sin nota numérica.
+// Para materias sin créditos: se aprueban sin nota numérica. Solo esas: una
+// materia con créditos se cierra con nota (cerrarCurso), porque si no quedaría
+// APROBADA sin resultado y fuera del índice. El botón solo se ofrece a las de 0
+// créditos, pero la regla se comprueba aquí, que es donde no se puede saltar.
 export async function marcarAprobada(cursoId: string): Promise<void> {
   const perfil = await perfilDeSesion();
   if (!perfil) redirect("/");
 
   const curso = await prisma.curso.findUnique({
     where: { id: cursoId },
-    select: { perfilId: true },
+    select: { perfilId: true, creditos: true },
   });
   if (!curso || curso.perfilId !== perfil.id) redirect("/semestre");
+  if (esCalificable(curso.creditos)) redirect(`/semestre/${cursoId}`);
 
   await prisma.curso.update({
     where: { id: cursoId },
@@ -374,13 +377,15 @@ async function perfilConUni() {
   });
 }
 
+// Un curso con resultado: con nota (cerrado en la app) o solo con letra
+// (historial importado o cargado a mano, con notaFinal null).
 export type CursoCerradoRef = {
   id: string;
   materiaId: string;
   creditos: number;
-  notaFinal: number;
-  anio: number;
-  tipo: TipoPeriodo;
+  notaFinal: number | null;
+  letraFinal: string | null;
+  periodo: { anio: number; tipo: TipoPeriodo };
   periodoLabel: string;
 };
 
@@ -433,42 +438,24 @@ export async function prepararCierre(cursoId: string): Promise<DatosCierre> {
   });
   if (!curso || curso.perfilId !== perfil.id) return { ok: false, error: "No encontrado.", ...vacio };
 
-  // Árbol para el motor (aplana solo). Un grupo aporta sus subsecciones.
-  const seccionesEval = curso.secciones.map((s) =>
-    s.subsecciones.length > 0
-      ? {
-          nombre: s.nombre,
-          porcentaje: s.porcentaje,
-          cantidad: 0,
-          notas: [],
-          subsecciones: s.subsecciones.map((sub) => ({
-            nombre: sub.nombre,
-            porcentaje: sub.porcentaje,
-            cantidad: sub.cantidad,
-            notas: sub.notas.map((n) => ({ puntaje: n.puntaje, puntajeMax: n.puntajeMax })),
-          })),
-        }
-      : {
-          nombre: s.nombre,
-          porcentaje: s.porcentaje,
-          cantidad: s.cantidad,
-          notas: s.notas.map((n) => ({ puntaje: n.puntaje, puntajeMax: n.puntajeMax })),
-        },
-  );
-
   // Completa: todas las hojas (incluidas las de laboratorio) tienen puntaje.
-  const hojas = curso.secciones.flatMap((s) => (s.subsecciones.length > 0 ? s.subsecciones : [s]));
-  const completa =
-    hojas.length > 0 && hojas.every((h) => h.notas.length > 0 && h.notas.every((n) => n.puntaje !== null));
-  const propuesta = completa ? calcularEstadoMateria(seccionesEval).notaActual : null;
+  const { completa, propuesta } = propuestaDeCierre(curso.secciones);
 
+  // Cursos con resultado, por nota O por letra. Filtrar solo por notaFinal
+  // dejaba fuera todo el historial importado (notaFinal null + letraFinal), y el
+  // "antes" del índice no coincidía con el de /carrera.
   const cerrados = await prisma.curso.findMany({
-    where: { perfilId: perfil.id, notaFinal: { not: null }, id: { not: cursoId } },
+    where: {
+      perfilId: perfil.id,
+      id: { not: cursoId },
+      OR: [{ notaFinal: { not: null } }, { letraFinal: { not: null } }],
+    },
     select: {
       id: true,
       materiaId: true,
       creditos: true,
       notaFinal: true,
+      letraFinal: true,
       periodo: { select: { anio: true, tipo: true } },
     },
   });
@@ -476,9 +463,9 @@ export async function prepararCierre(cursoId: string): Promise<DatosCierre> {
     id: c.id,
     materiaId: c.materiaId,
     creditos: c.creditos,
-    notaFinal: c.notaFinal as number,
-    anio: c.periodo.anio,
-    tipo: c.periodo.tipo as TipoPeriodo,
+    notaFinal: c.notaFinal,
+    letraFinal: c.letraFinal,
+    periodo: { anio: c.periodo.anio, tipo: c.periodo.tipo as TipoPeriodo },
     periodoLabel: nombrePeriodo(c.periodo.anio, c.periodo.tipo as TipoPeriodo),
   }));
 
@@ -522,7 +509,8 @@ export async function cerrarCurso(input: {
 
   const letra = notaALetra(input.notaFinal);
   const puntos = notaAPuntos(input.notaFinal);
-  const estado = input.notaFinal >= APROBACION_NORMAL ? "APROBADO" : "REPROBADO";
+  // Del tramo de la escala (trunca), igual que la letra: nunca se contradicen.
+  const estado = estadoDeCierre(input.notaFinal);
 
   // Al cerrar el curso el profesor se elige del catálogo verificado.
   const rProf = await resolverProfesor(perfil.universidadId, input.profesorId);

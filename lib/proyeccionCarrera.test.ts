@@ -1,5 +1,10 @@
 import { describe, it, expect } from "vitest";
-import { proyectarObjetivoCarrera, referenciaLetra } from "./proyeccionCarrera";
+import {
+  creditosPlanRestantes,
+  proyectarObjetivoCarrera,
+  proyectarObjetivoConAvance,
+  referenciaLetra,
+} from "./proyeccionCarrera";
 
 describe("proyectarObjetivoCarrera", () => {
   it("objetivo alcanzable: puntos por crédito que faltan", () => {
@@ -100,5 +105,45 @@ describe("referenciaLetra", () => {
 
   it("recorta por abajo: negativo es D", () => {
     expect(referenciaLetra(-0.5)).toBe("el equivalente a D");
+  });
+});
+
+describe("proyectarObjetivoConAvance (COR-6)", () => {
+  it("una F no reduce los créditos que faltan del plan", () => {
+    // Plan de 180. Aprobó 60 créditos del plan con B (120 pts) y reprobó 4 con F:
+    // el índice cuenta 64 créditos, pero del plan solo se cumplieron 60.
+    const r = proyectarObjetivoConAvance(120, 64, 60, 180, 2.5);
+    expect(r.creditosRestantes).toBe(120);
+    // Denominador final: 64 del índice + 120 que faltan = 184.
+    expect(r.puntosPromedioPorCredito).toBeCloseTo((2.5 * 184 - 120) / 120);
+    expect(r.indiceMaximoAlcanzable).toBeCloseTo((120 + 360) / 184);
+  });
+
+  it("antes (créditos del índice) la F 'acortaba' la carrera", () => {
+    const viejo = proyectarObjetivoCarrera(120, 64, 180, 2.5);
+    expect(viejo.creditosRestantes).toBe(116);
+  });
+
+  it("una materia fuera del plan tampoco cuenta como avance", () => {
+    // 3 créditos de una electiva libre en el índice, 0 en el avance.
+    const r = proyectarObjetivoConAvance(9, 3, 0, 120, 2);
+    expect(r.creditosRestantes).toBe(120);
+  });
+
+  it("sin F ni materias fuera del plan coincide con la proyección clásica", () => {
+    const nuevo = proyectarObjetivoConAvance(120, 60, 60, 180, 2.5);
+    const viejo = proyectarObjetivoCarrera(120, 60, 180, 2.5);
+    expect(nuevo).toEqual(viejo);
+  });
+
+  it("plan cumplido: no quedan créditos", () => {
+    const r = proyectarObjetivoConAvance(300, 150, 150, 150, 2.5);
+    expect(r.creditosRestantes).toBe(0);
+    expect(r.puntosPromedioPorCredito).toBeNull();
+  });
+
+  it("creditosPlanRestantes nunca es negativo", () => {
+    expect(creditosPlanRestantes(100, 110)).toBe(0);
+    expect(creditosPlanRestantes(100, 40)).toBe(60);
   });
 });

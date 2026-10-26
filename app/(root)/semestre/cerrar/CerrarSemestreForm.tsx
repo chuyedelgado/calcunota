@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { formatearNota, notaALetra, truncar, type TipoPeriodo } from "@/lib/calculos";
+import { esCalificable, formatearNota, notaALetra, truncar, type TipoPeriodo } from "@/lib/calculos";
 import { cerrarSemestre, type ResumenSemestre } from "../actions";
 
 export type CursoAcerrar = {
@@ -13,6 +13,8 @@ export type CursoAcerrar = {
   creditos: number;
   fundamental: boolean;
   propuesta: number | null;
+  /** Lo asegurado hasta ahora cuando el esquema está incompleto (si hay notas). */
+  vasEn: number | null;
 };
 
 type Fila = { notaStr: string; retirar: boolean };
@@ -37,8 +39,9 @@ export default function CerrarSemestreForm({
     setFilas((prev) => prev.map((f, idx) => (idx === i ? { ...f, ...cambio } : f)));
   }
 
-  const listo = filas.every((f) => {
-    if (f.retirar) return true;
+  const listo = filas.every((f, i) => {
+    // Sin créditos no se pide nota: se aprueba sin calificación (regla 5).
+    if (f.retirar || !esCalificable(cursos[i].creditos)) return true;
     const n = Number(f.notaStr);
     return f.notaStr.trim() !== "" && Number.isFinite(n) && n >= 0 && n <= 100;
   });
@@ -51,7 +54,7 @@ export default function CerrarSemestreForm({
       tipo,
       cierres: cursos.map((c, i) => ({
         cursoId: c.id,
-        notaFinal: filas[i].retirar ? null : Number(filas[i].notaStr),
+        notaFinal: filas[i].retirar || !esCalificable(c.creditos) ? null : Number(filas[i].notaStr),
         retirar: filas[i].retirar,
       })),
     });
@@ -90,6 +93,7 @@ export default function CerrarSemestreForm({
           const f = filas[i];
           const n = Number(f.notaStr);
           const notaOk = f.notaStr.trim() !== "" && Number.isFinite(n) && n >= 0 && n <= 100;
+          const calificable = esCalificable(c.creditos);
           return (
             <div key={c.id} className="tarjeta p-4">
               <div className="flex items-start justify-between gap-3">
@@ -99,25 +103,35 @@ export default function CerrarSemestreForm({
                     {c.codigo} · {c.creditos} cr.{c.fundamental ? " · fundamental" : ""}
                   </p>
                 </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <input
-                    type="number"
-                    inputMode="decimal"
-                    disabled={f.retirar}
-                    className="w-20 border border-borde rounded-lg px-2 py-2 text-16-medium disabled:opacity-40 focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary/60"
-                    placeholder="—"
-                    value={f.notaStr}
-                    min={0}
-                    max={100}
-                    onChange={(e) => set(i, { notaStr: e.target.value })}
-                  />
-                  {!f.retirar && notaOk && (
-                    <span className="text-16-medium font-bold w-6">{notaALetra(n)}</span>
-                  )}
-                </div>
+                {calificable ? (
+                  <div className="flex items-center gap-2 shrink-0">
+                    <input
+                      type="number"
+                      inputMode="decimal"
+                      disabled={f.retirar}
+                      aria-label={`Nota oficial de ${c.nombre}`}
+                      className="w-24 border border-borde rounded-lg px-2 py-2 text-16-medium disabled:opacity-40 placeholder:text-sm focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary/60"
+                      // Con evaluaciones pendientes no se propone nota, pero se
+                      // orienta con lo asegurado hasta ahora (sin redondear: trunca).
+                      placeholder={c.vasEn !== null ? `vas en ${formatearNota(c.vasEn)}` : "—"}
+                      value={f.notaStr}
+                      min={0}
+                      max={100}
+                      onChange={(e) => set(i, { notaStr: e.target.value })}
+                    />
+                    {!f.retirar && notaOk && (
+                      <span className="text-16-medium font-bold w-6">{notaALetra(n)}</span>
+                    )}
+                  </div>
+                ) : (
+                  // Regla 5: sin créditos se aprueba pero no se califica.
+                  <span className="text-14-normal !text-black-300 shrink-0 text-right">
+                    {f.retirar ? "Retirada" : "Se aprueba sin nota"}
+                  </span>
+                )}
               </div>
               <div className="flex items-center justify-between mt-2">
-                {!f.retirar && notaOk && truncar(n) !== n ? (
+                {calificable && !f.retirar && notaOk && truncar(n) !== n ? (
                   <span className="text-14-normal !text-black-300">
                     {n} se trunca a {truncar(n)} → {notaALetra(n)}
                   </span>

@@ -4,15 +4,15 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import SelectorProfesor from "@/components/SelectorProfesor";
 import {
-  APROBACION_NORMAL,
   formatearNota,
   notaALetra,
   notaAPuntos,
-  secuenciaDePeriodo,
   truncar,
+  type Letra,
   type TipoPeriodo,
 } from "@/lib/calculos";
 import { calcularIndiceDesdeCursos, type CursoParaIndice } from "@/lib/indice";
+import { buscarDPrevia, estadoDeCierre } from "@/lib/resultadoCurso";
 import { cerrarCurso, prepararCierre, retirarCurso, type DatosCierre } from "./actions";
 
 export default function CierreCurso({
@@ -69,12 +69,15 @@ export default function CierreCurso({
   } | null = null;
 
   if (datos && notaValida && nota !== null) {
+    // El historial importado llega con notaFinal null y su letra: sin pasarla,
+    // el "antes" ignoraba todo lo que no se cerró dentro de la app.
     const base: CursoParaIndice[] = datos.cursosCerrados.map((c) => ({
       id: c.id,
       materiaId: c.materiaId,
       creditos: c.creditos,
       notaFinal: c.notaFinal,
-      periodo: { anio: c.anio, tipo: c.tipo },
+      letra: c.notaFinal === null ? (c.letraFinal as Letra | null) : null,
+      periodo: c.periodo,
     }));
     const antes = calcularIndiceDesdeCursos(base).indice;
     const hipotetico: CursoParaIndice = {
@@ -87,15 +90,8 @@ export default function CierreCurso({
     const despues = calcularIndiceDesdeCursos([...base, hipotetico]).indice;
 
     // La D previa de la misma materia se borra al cerrar, si este intento es
-    // posterior (secuencia mayor).
-    const seqNueva = secuenciaDePeriodo(anio, tipo);
-    const dPrevia =
-      datos.cursosCerrados.find(
-        (c) =>
-          c.materiaId === materiaId &&
-          notaALetra(c.notaFinal) === "D" &&
-          secuenciaDePeriodo(c.anio, c.tipo) < seqNueva,
-      ) ?? null;
+    // posterior (secuencia mayor). Con la letra efectiva: también una D importada.
+    const dPrevia = buscarDPrevia(datos.cursosCerrados, materiaId, anio, tipo);
 
     const truncada = truncar(nota);
     vista = {
@@ -105,7 +101,7 @@ export default function CierreCurso({
       puntos: notaAPuntos(nota),
       truncada,
       hayTrunc: truncada !== nota,
-      estado: nota >= APROBACION_NORMAL ? "APROBADO" : "REPROBADO",
+      estado: estadoDeCierre(nota),
       esD: notaALetra(nota) === "D",
       dPrevia,
     };

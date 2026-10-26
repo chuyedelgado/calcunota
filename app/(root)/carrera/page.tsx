@@ -17,7 +17,8 @@ import {
 } from "@/lib/calculos";
 import { calcularIndiceDesdeCursos, type CursoParaIndice } from "@/lib/indice";
 import { calcularAvance } from "@/lib/avance";
-import { proyectarObjetivoCarrera, referenciaLetra } from "@/lib/proyeccionCarrera";
+import { proyectarObjetivoConAvance, referenciaLetra } from "@/lib/proyeccionCarrera";
+import { fundamentalesConDVigente } from "@/lib/resultadoCurso";
 import Trayectoria, { type PeriodoTrayectoria } from "./Trayectoria";
 import AvisoDesajustePlan from "@/components/AvisoDesajustePlan";
 import { medirDesajusteDePlan, planProbablementeEquivocado } from "@/lib/expediente";
@@ -224,19 +225,21 @@ export default async function CarreraPage() {
   });
 
   // --- Proyección al objetivo ---
+  // Los créditos que faltan salen del AVANCE (requisitos del plan), no del
+  // índice: restar créditos del índice al total del plan mezclaba las dos
+  // cuentas, y una F o una materia fuera del plan "acortaban" la carrera.
   const objetivo = perfil.indiceObjetivo;
   const proyeccion =
     objetivo != null
-      ? proyectarObjetivoCarrera(acumulado.puntos, acumulado.creditos, totalPlan, objetivo)
+      ? proyectarObjetivoConAvance(acumulado.puntos, acumulado.creditos, creditosAprobados, totalPlan, objetivo)
       : null;
 
   // --- Alertas de graduación ---
-  // Fundamentales aprobadas con D (bloquean graduación).
-  const fundamentalesConD = cursos
-    .filter((c) => {
-      const l = letraEfectiva(c);
-      return c.fundamental && c.estado === "APROBADO" && l !== null && !letraHabilitaGraduacion(l, true);
-    })
+  // Fundamentales cuyo ÚLTIMO intento es una D (bloquean graduación). Una D que
+  // ya se repitió y se subió a C no se lista aunque su fila siga ahí.
+  const fundamentalesConD = fundamentalesConDVigente(
+    cursos.map((c) => ({ ...c, periodo: { anio: c.periodo.anio, tipo: c.periodo.tipo as TipoPeriodo } })),
+  )
     .map((c) => {
       const objetivoRepite = cursosIndice.find((ci) => ci.id === c.id);
       const sim = objetivoRepite
