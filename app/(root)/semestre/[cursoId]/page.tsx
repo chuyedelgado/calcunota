@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button";
 import { esCalificable, formatearNota, nombrePeriodo, type TipoPeriodo } from "@/lib/calculos";
 import CalculadoraMateria from "./CalculadoraMateria";
 import CierreCurso from "./CierreCurso";
-import { marcarAprobada, reabrirCurso } from "./actions";
+import ReabrirCurso from "./ReabrirCurso";
+import { marcarAprobada } from "./actions";
 import type { SeccionData } from "./tipos";
 
 export default async function CursoPage({ params }: { params: Promise<{ cursoId: string }> }) {
@@ -173,14 +174,31 @@ export default async function CursoPage({ params }: { params: Promise<{ cursoId:
               )}
             </>
           )}
-          <form action={reabrirCurso.bind(null, curso.id)}>
-            <button
-              type="submit"
-              className="w-full border-2 border-borde bg-white !text-tinta rounded-2xl py-3 text-16-medium font-semibold shadow-suave hover:border-primary/40 transition-colors"
-            >
-              Reabrir para corregir
-            </button>
-          </form>
+          {/* Solo se reabre lo que tiene secciones: un curso sin ellas viene del
+              historial y su letra es el único dato; reabrirlo la destruía. */}
+          {curso.secciones.length > 0 ? (
+            <ReabrirCurso
+              cursoId={curso.id}
+              retirado={curso.estado === "RETIRADO"}
+              resultado={
+                [curso.notaFinal !== null ? formatearNota(curso.notaFinal) : null, curso.letraFinal]
+                  .filter(Boolean)
+                  .join(" · ") || null
+              }
+            />
+          ) : (
+            <p className="text-14-normal !text-black-300">
+              Esta materia viene de tu historial oficial, así que no se reabre aquí. Si tiene un
+              error,{" "}
+              <Link
+                href="/historial/importar"
+                className="font-semibold !text-primary-ink underline underline-offset-2"
+              >
+                vuelve a importar tu historial
+              </Link>
+              .
+            </p>
+          )}
         </div>
       </section>
     );

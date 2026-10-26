@@ -20,6 +20,8 @@ import { creditosFrecuentes, materiasDeUniversidad } from "@/lib/catalogo";
 import { consumirLimite, mensajeLimite } from "@/lib/limite";
 import { CURSOS_IMPORTADOS } from "@/lib/expediente";
 import { aliasDeMateria } from "@/lib/alias";
+import { resolverCreditosCurso } from "@/lib/creditosCurso";
+import { planificarFusion } from "@/lib/fusionHistorial";
 
 const LIMITE_BYTES = 5 * 1024 * 1024; // 5 MB
 const TIPOS_VALIDOS = new Set<TipoPeriodo>(["PRIMER_SEMESTRE", "SEGUNDO_SEMESTRE", "VERANO"]);
@@ -237,8 +239,13 @@ export async function buscarMateriaParaImportar(query: string, planId: string): 
 
 export type ItemImportado = {
   materiaId: string;
+  /**
+   * Solo cuenta si la materia está FUERA del plan de la importación (entero
+   * 0-12). Dentro del plan, el servidor relee créditos y fundamental de
+   * MateriaPlan y este valor se ignora. Ya no se manda `fundamental`: fuera del
+   * plan es siempre false. Ver lib/creditosCurso.ts.
+   */
   creditos: number;
-  fundamental: boolean;
   anio: number;
   tipo: TipoPeriodo;
   codigoNota: CodigoNota;
@@ -248,9 +255,16 @@ export type ResultadoGuardado = {
   ok: boolean;
   error?: string;
   guardados: number;
-  /** Cursos con notas capturadas que "reemplazar" respetó. Para poder decirlo. */
+  /**
+   * Cursos con esquema de evaluación que el guardado respetó: en "reemplazar",
+   * todos los del expediente; en "fusionar", los que chocaban con una materia
+   * del PDF y no se pisaron. Para poder decirlo.
+   */
   conservados?: number;
 };
+
+const ERROR_SIN_CAMBIOS =
+  "No se pudo guardar el historial. Tu expediente no se modificó: inténtalo de nuevo en un momento.";
 
 function resolverEstado(
   codigo: CodigoNota,
@@ -274,6 +288,19 @@ function resolverEstado(
   };
 }
 
+// El plan de la importación debe ser de la MISMA CARRERA que el perfil: la
+// pantalla deja elegir otra versión del plan (la salvaguarda de "elegí el plan
+// equivocado"), pero no un plan cualquiera. De él salen los créditos y el
+// carácter fundamental de lo que se guarda, así que no puede elegirse a dedo.
+async function planEsDeLaCarrera(planId: string, planDelPerfil: string): Promise<boolean> {
+  if (typeof planId !== "string" || planId === "") return false;
+  const [plan, delPerfil] = await Promise.all([
+    prisma.planEstudio.findUnique({ where: { id: planId }, select: { carreraId: true } }),
+    prisma.planEstudio.findUnique({ where: { id: planDelPerfil }, select: { carreraId: true } }),
+  ]);
+  return !!plan && !!delPerfil && plan.carreraId === delPerfil.carreraId;
+}
+
 /**
  * Guarda el historial revisado.
  *
@@ -281,6 +308,12 @@ function resolverEstado(
  *   de evaluación) y reescribe con lo del PDF. Los cursos con notas capturadas a
  *   mano se conservan siempre; ver lib/expediente.ts.
  * - "fusionar": respeta todo lo existente y hace upsert por (materia, periodo).
+ *
+ * En los DOS modos, una materia del PDF que choca con un curso con secciones no
+ * lo pisa: se cuenta como conservada (lib/fusionHistorial.ts).
+ *
+ * Los créditos y el fundamental NO se toman del cliente para las materias del
+ * plan de la importación (`planId`): se releen de MateriaPlan (deuda #6).
  *
  * OJO con "fusionar": si el estudiante cambió de plan, las materias del plan
  * nuevo tienen otro materiaId, así que el upsert NO choca con los cursos viejos
@@ -290,10 +323,18 @@ function resolverEstado(
 export async function guardarHistorialImportado(
   items: ItemImportado[],
   modo: "reemplazar" | "fusionar",
+  planId: string,
 ): Promise<ResultadoGuardado> {
   const perfil = await perfilDeSesion();
   if (!perfil) return { ok: false, error: "Sesión no válida.", guardados: 0 };
+  if (!Array.isArray(items)) return { ok: false, error: "Datos inválidos.", guardados: 0 };
+  if (modo !== "reemplazar" && modo !== "fusionar") {
+    return { ok: false, error: "Modo de guardado inválido.", guardados: 0 };
+  }
   if (items.length === 0) return { ok: true, guardados: 0 };
+  if (!(await planEsDeLaCarrera(planId, perfil.planId))) {
+    return { ok: false, error: "Plan no válido.", guardados: 0 };
+  }
 
   // "Reemplazar" borra y reescribe el expediente entero: se acota aparte, con un
   // cupo más estrecho que el de una escritura normal.
@@ -307,96 +348,159 @@ export async function guardarHistorialImportado(
 
   const anioActual = new Date().getFullYear();
 
-  // Validación previa: materias de la UTP, periodos y créditos en rango.
+  // Validación previa: materias de la UTP, periodos y créditos. Todo antes de
+  // escribir nada, para que un ítem malo no deje el lote a medias.
   const materiaIds = [...new Set(items.map((i) => i.materiaId))];
-  const validas = new Set(
-    (
-      await prisma.materia.findMany({
-        where: { id: { in: materiaIds }, universidadId: perfil.universidadId },
-        select: { id: true },
-      })
-    ).map((m) => m.id),
-  );
+  const [validas, filasPlan] = await Promise.all([
+    prisma.materia.findMany({
+      where: { id: { in: materiaIds }, universidadId: perfil.universidadId },
+      select: { id: true },
+    }),
+    prisma.materiaPlan.findMany({
+      where: { planId, materiaId: { in: materiaIds } },
+      select: { materiaId: true, creditos: true, fundamental: true },
+    }),
+  ]);
+  const idsValidos = new Set(validas.map((m) => m.id));
+  const delPlan = new Map(filasPlan.map((f) => [f.materiaId, { creditos: f.creditos, fundamental: f.fundamental }]));
+
+  type Resuelto = {
+    materiaId: string;
+    creditos: number;
+    fundamental: boolean;
+    anio: number;
+    tipo: TipoPeriodo;
+    codigoNota: CodigoNota;
+  };
+  const resueltos: Resuelto[] = [];
   for (const it of items) {
-    if (!validas.has(it.materiaId)) return { ok: false, error: "Una materia no existe en la UTP.", guardados: 0 };
+    if (!idsValidos.has(it.materiaId)) return { ok: false, error: "Una materia no existe en la UTP.", guardados: 0 };
     if (!TIPOS_VALIDOS.has(it.tipo)) return { ok: false, error: "Periodo inválido.", guardados: 0 };
     if (!CODIGOS_VALIDOS.has(it.codigoNota)) return { ok: false, error: "Código de nota inválido.", guardados: 0 };
     if (!Number.isInteger(it.anio) || it.anio < 1980 || it.anio > anioActual + 1) {
       return { ok: false, error: "Hay un año de periodo fuera de rango.", guardados: 0 };
     }
-    if (!Number.isInteger(it.creditos) || it.creditos < 0 || it.creditos > 12) {
-      return { ok: false, error: "Créditos inválidos.", guardados: 0 };
+    const cr = resolverCreditosCurso(it.creditos, delPlan.get(it.materiaId));
+    if (!cr.ok) return { ok: false, error: cr.error, guardados: 0 };
+    resueltos.push({
+      materiaId: it.materiaId,
+      creditos: cr.creditos,
+      fundamental: cr.fundamental,
+      anio: it.anio,
+      tipo: it.tipo,
+      codigoNota: it.codigoNota,
+    });
+  }
+
+  // Los periodos son catálogo COMPARTIDO y su upsert es idempotente: van fuera
+  // de la transacción. Si algo falla después, un periodo creado de más no
+  // cambia nada del expediente.
+  const periodoId = new Map<string, string>();
+  try {
+    for (const r of resueltos) {
+      const k = `${r.anio}|${r.tipo}`;
+      if (periodoId.has(k)) continue;
+      const p = await prisma.periodo.upsert({
+        where: { anio_tipo: { anio: r.anio, tipo: r.tipo } },
+        create: { anio: r.anio, tipo: r.tipo },
+        update: {},
+        select: { id: true },
+      });
+      periodoId.set(k, p.id);
     }
+  } catch (e) {
+    console.error("guardarHistorialImportado: periodos", e);
+    return { ok: false, error: ERROR_SIN_CAMBIOS, guardados: 0 };
   }
 
-  // REEMPLAZAR SOLO BORRA LO QUE EL PDF PUEDE DEVOLVER.
+  const porEscribir = resueltos.map((r) => ({
+    ...r,
+    periodoId: periodoId.get(`${r.anio}|${r.tipo}`)!,
+    secuencia: secuenciaDePeriodo(r.anio, r.tipo),
+  }));
+
+  // EL BORRADO Y LA ESCRITURA VAN EN UNA SOLA TRANSACCIÓN.
   //
-  // Antes esto era un deleteMany por perfilId a secas, y se llevaba por delante
-  // los cursos creados a mano y el semestre en curso con sus notas capturadas.
-  // Eso no lo arregla una confirmación mejor redactada: una vez borrado, el
-  // estudiante no tiene forma de recuperarlo, porque las notas parciales del
-  // semestre no salen en el historial oficial.
-  //
-  // El criterio y su porqué están en lib/expediente.ts (CURSOS_IMPORTADOS).
-  let conservados = 0;
-  if (modo === "reemplazar") {
-    conservados = await prisma.curso.count({
-      where: { perfilId: perfil.id, secciones: { some: {} } },
-    });
-    await prisma.curso.deleteMany({ where: { perfilId: perfil.id, ...CURSOS_IMPORTADOS } });
-  }
+  // Antes "reemplazar" hacía el deleteMany y luego un upsert por materia, cada
+  // uno por su lado: si la conexión se caía a mitad (o vencía la función), el
+  // estudiante se quedaba con el historial borrado y medio reescrito, y un
+  // índice que no era ni el viejo ni el nuevo. Ahora o entra todo o no cambia
+  // nada. 20 s de margen: un historial completo son ~70 upserts.
+  try {
+    return await prisma.$transaction(
+      async (tx) => {
+        // REEMPLAZAR SOLO BORRA LO QUE EL PDF PUEDE DEVOLVER.
+        //
+        // Antes esto era un deleteMany por perfilId a secas, y se llevaba por
+        // delante los cursos creados a mano y el semestre en curso con sus notas
+        // capturadas. Eso no lo arregla una confirmación mejor redactada: una vez
+        // borrado, el estudiante no tiene forma de recuperarlo, porque las notas
+        // parciales del semestre no salen en el historial oficial.
+        //
+        // El criterio y su porqué están en lib/expediente.ts (CURSOS_IMPORTADOS).
+        if (modo === "reemplazar") {
+          await tx.curso.deleteMany({ where: { perfilId: perfil.id, ...CURSOS_IMPORTADOS } });
+        }
 
-  // Secuencias por materia (existentes tras el posible borrado + este lote)
-  // para marcar repeticiones.
-  const existentes = await prisma.curso.findMany({
-    where: { perfilId: perfil.id },
-    select: { materiaId: true, periodo: { select: { anio: true, tipo: true } } },
-  });
-  const seqPorMateria = new Map<string, number[]>();
-  const push = (m: string, s: number) => seqPorMateria.set(m, [...(seqPorMateria.get(m) ?? []), s]);
-  for (const e of existentes) push(e.materiaId, secuenciaDePeriodo(e.periodo.anio, e.periodo.tipo as TipoPeriodo));
-  for (const it of items) push(it.materiaId, secuenciaDePeriodo(it.anio, it.tipo));
+        // Expediente tras el posible borrado: para marcar repeticiones y para
+        // no pisar los cursos con secciones.
+        const existentes = await tx.curso.findMany({
+          where: { perfilId: perfil.id },
+          select: {
+            materiaId: true,
+            periodoId: true,
+            periodo: { select: { anio: true, tipo: true } },
+            _count: { select: { secciones: true } },
+          },
+        });
+        const plan = planificarFusion(
+          porEscribir,
+          existentes.map((e) => ({
+            materiaId: e.materiaId,
+            periodoId: e.periodoId,
+            secuencia: secuenciaDePeriodo(e.periodo.anio, e.periodo.tipo as TipoPeriodo),
+            tieneSecciones: e._count.secciones > 0,
+          })),
+        );
 
-  let guardados = 0;
-  for (const it of items) {
-    const seq = secuenciaDePeriodo(it.anio, it.tipo);
-    const esRepeticion = (seqPorMateria.get(it.materiaId) ?? []).some((s) => s < seq);
-    const { estado, letra, puntos } = resolverEstado(it.codigoNota, esCalificable(it.creditos));
+        let guardados = 0;
+        for (const it of plan.escribir) {
+          const { estado, letra, puntos } = resolverEstado(it.codigoNota, esCalificable(it.creditos));
+          const datos = {
+            creditos: it.creditos,
+            fundamental: it.fundamental,
+            esRepeticion: it.esRepeticion,
+            estado,
+            notaFinal: null,
+            letraFinal: letra,
+            puntos,
+          };
+          await tx.curso.upsert({
+            where: {
+              perfilId_materiaId_periodoId: { perfilId: perfil.id, materiaId: it.materiaId, periodoId: it.periodoId },
+            },
+            create: { perfilId: perfil.id, materiaId: it.materiaId, periodoId: it.periodoId, ...datos },
+            update: datos,
+            select: { id: true },
+          });
+          guardados++;
+        }
 
-    const periodo = await prisma.periodo.upsert({
-      where: { anio_tipo: { anio: it.anio, tipo: it.tipo } },
-      create: { anio: it.anio, tipo: it.tipo },
-      update: {},
-      select: { id: true },
-    });
+        // En "reemplazar" sobrevivieron al borrado todos los cursos con
+        // secciones, choquen o no con el PDF: esos son los conservados. En
+        // "fusionar" no se borró nada, así que solo cuentan los que el PDF
+        // traía y no se pisaron.
+        const conservados =
+          modo === "reemplazar"
+            ? existentes.filter((e) => e._count.secciones > 0).length
+            : plan.conservados.length;
 
-    await prisma.curso.upsert({
-      where: { perfilId_materiaId_periodoId: { perfilId: perfil.id, materiaId: it.materiaId, periodoId: periodo.id } },
-      create: {
-        perfilId: perfil.id,
-        materiaId: it.materiaId,
-        periodoId: periodo.id,
-        creditos: it.creditos,
-        fundamental: it.fundamental,
-        esRepeticion,
-        estado,
-        notaFinal: null,
-        letraFinal: letra,
-        puntos,
+        return { ok: true, guardados, conservados };
       },
-      update: {
-        creditos: it.creditos,
-        fundamental: it.fundamental,
-        esRepeticion,
-        estado,
-        notaFinal: null,
-        letraFinal: letra,
-        puntos,
-      },
-      select: { id: true },
-    });
-    guardados++;
+      { timeout: 20000 },
+    );
+  } catch (e) {
+    console.error("guardarHistorialImportado: transacción", e);
+    return { ok: false, error: ERROR_SIN_CAMBIOS, guardados: 0 };
   }
-
-  return { ok: true, guardados, conservados };
 }

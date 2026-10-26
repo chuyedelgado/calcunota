@@ -14,6 +14,7 @@ import { buscar } from "@/lib/texto";
 import { materiasDeUniversidad } from "@/lib/catalogo";
 import { resolverProfesores } from "@/lib/catalogoProfesores";
 import { aliasDeMateria } from "@/lib/alias";
+import { resolverCreditosCurso } from "@/lib/creditosCurso";
 
 async function perfilDeSesion() {
   const session = await auth();
@@ -77,7 +78,9 @@ export type ItemHistorial = {
   /** Presente si viene del pénsum; el servidor relee créditos/fundamental de ahí. */
   materiaPlanId?: string | null;
   materiaId: string;
+  /** Solo cuenta si la materia NO está en el plan del perfil (entero 0-12). */
   creditos: number;
+  /** Informativo: el servidor lo decide (plan, o false fuera de él). */
   fundamental: boolean;
   anio: number;
   tipo: TipoPeriodo;
@@ -129,8 +132,8 @@ export async function guardarHistorial(items: ItemHistorial[]): Promise<Resultad
     }
 
     let materiaId = it.materiaId;
-    let creditos = it.creditos;
-    let fundamental = it.fundamental;
+    let creditos: number;
+    let fundamental: boolean;
 
     if (it.materiaPlanId) {
       const mp = await prisma.materiaPlan.findUnique({
@@ -151,9 +154,18 @@ export async function guardarHistorial(items: ItemHistorial[]): Promise<Resultad
       if (!mat || mat.universidadId !== perfil.universidadId) {
         return { ok: false, error: "Una materia no existe en la UTP.", guardados: [] };
       }
-      if (!Number.isInteger(creditos) || creditos < 0 || creditos > 12) {
-        return { ok: false, error: "Créditos inválidos.", guardados: [] };
-      }
+      // Sin materiaPlanId la materia puede estar igualmente en el plan (llegó por
+      // la búsqueda libre): entonces manda MateriaPlan, no el cliente. Fuera del
+      // plan, créditos 0-12 del cliente y fundamental siempre false. Deuda #6;
+      // ver lib/creditosCurso.ts.
+      const mp = await prisma.materiaPlan.findUnique({
+        where: { planId_materiaId: { planId: perfil.planId, materiaId } },
+        select: { creditos: true, fundamental: true },
+      });
+      const cr = resolverCreditosCurso(it.creditos, mp ?? undefined);
+      if (!cr.ok) return { ok: false, error: cr.error, guardados: [] };
+      creditos = cr.creditos;
+      fundamental = cr.fundamental;
     }
 
     let letra: Letra | null = null;

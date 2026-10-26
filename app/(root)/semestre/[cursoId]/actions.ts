@@ -544,11 +544,21 @@ export async function retirarCurso(cursoId: string): Promise<void> {
 }
 
 // Reabrir: vuelve a EN_CURSO limpiando la nota, para corregir capturas.
+//
+// Solo para cursos CON SECCIONES. Uno sin secciones viene del historial
+// (importado o cargado por letra): su letra es el único dato que tiene, no hay
+// notas debajo de las que volver a calcularla. Reabrirlo la borraba sin más y
+// dejaba una ficha vacía en EN_CURSO, apareciendo como materia del semestre
+// actual. La ficha ya no ofrece el botón; esto cierra la puerta en el servidor.
 export async function reabrirCurso(cursoId: string): Promise<void> {
   const perfil = await perfilConUni();
   if (!perfil) redirect("/");
-  const curso = await prisma.curso.findUnique({ where: { id: cursoId }, select: { perfilId: true } });
+  const curso = await prisma.curso.findUnique({
+    where: { id: cursoId },
+    select: { perfilId: true, _count: { select: { secciones: true } } },
+  });
   if (!curso || curso.perfilId !== perfil.id) redirect("/semestre");
+  if (curso._count.secciones === 0) redirect(`/semestre/${cursoId}`);
   await prisma.curso.update({
     where: { id: cursoId },
     data: { estado: "EN_CURSO", notaFinal: null, letraFinal: null, puntos: null },

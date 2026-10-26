@@ -249,8 +249,9 @@ export default function ImportarHistorial({
       .filter((f) => !f.omitida && f.materiaId)
       .map((f) => ({
         materiaId: f.materiaId!,
+        // Fuera del plan son los créditos que se ven en la revisión; dentro del
+        // plan el servidor los relee de MateriaPlan y este valor no cuenta.
         creditos: f.creditos!,
-        fundamental: f.fundamental,
         anio: f.periodo.anio,
         tipo: f.periodo.tipo,
         codigoNota: f.codigoNota,
@@ -258,7 +259,7 @@ export default function ImportarHistorial({
     if (items.length === 0) return setError("No hay materias resueltas para guardar.");
     if (!modo) return setError("Elige qué hacer con las materias que ya tienes cargadas.");
     iniciarGuardado(async () => {
-      const res = await guardarHistorialImportado(items, modo);
+      const res = await guardarHistorialImportado(items, modo, planId);
       if (!res.ok) return setError(res.error ?? "No se pudo guardar.");
       setGuardados(res.guardados);
       setConservados(res.conservados ?? 0);
@@ -280,7 +281,7 @@ export default function ImportarHistorial({
         {conservados > 0 && (
           <p className="text-14-normal !text-black-300 -mt-4 mb-6">
             Se conservaron {conservados} {conservados === 1 ? "materia" : "materias"} con notas
-            capturadas a mano: no venían del PDF y no se tocaron.
+            capturadas a mano: tienen su esquema de evaluación y el PDF no las tocó.
           </p>
         )}
         <div className="flex flex-col sm:flex-row gap-3 justify-center">
