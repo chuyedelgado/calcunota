@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import SelectorProfesor from "@/components/SelectorProfesor";
 import type { ProfesorOpcion } from "@/lib/catalogoProfesores";
@@ -17,6 +17,14 @@ import {
   type SeccionUI,
 } from "@/components/calculadora/tipos";
 import EditorSecciones from "@/components/calculadora/EditorSecciones";
+import {
+  adjuntarNotas,
+  contarNotasEscritas,
+  materiaDelBorrador,
+  nombreDelBorrador,
+  notasDelBorrador,
+  type NotaInicial,
+} from "@/lib/borradorPublico";
 import SelectorMateria from "./SelectorMateria";
 
 export type MateriaOpcion = {
@@ -61,22 +69,59 @@ export default function AgregarMateriaForm({
 
   const [materiaPlanId, setMateriaPlanId] = useState("");
   const [secciones, setSecciones] = useState<BorradorSeccion[]>(PLANTILLA);
+  // Lo recuperado de la calculadora pública: las notas por sección (el editor
+  // solo maneja la estructura) y cómo llamó el visitante a la materia.
+  const [recuperado, setRecuperado] = useState<{
+    notas: Record<string, NotaInicial[]>;
+    materia: string;
+    encontrada: boolean;
+  } | null>(null);
 
-  // Recuperación: precarga el esquema que el visitante armó sin cuenta (guardado
-  // en localStorage por la calculadora pública), incluyendo el laboratorio. Solo
-  // el esquema; las notas se capturan en la calculadora de la materia.
+  // Recuperación: precarga lo que el visitante armó sin cuenta (guardado en
+  // localStorage por la calculadora pública): el esquema con su laboratorio, las
+  // notas que ya escribió y la materia, preseleccionada si está en el plan.
+  // El borrador NO se borra aquí: lo borra /semestre cuando crearCurso salió
+  // bien (?recuperado=1). Si el guardado falla, sigue disponible.
+  // Una sola vez: si el servidor re-renderiza con otra lista de materias, no se
+  // pisa lo que el estudiante ya cambió en el editor.
+  const leido = useRef(false);
   useEffect(() => {
-    if (!recuperar) return;
+    const descartarBorrador = () => {
+      try {
+        window.localStorage.removeItem(CLAVE_MATERIA_PUBLICA);
+      } catch {
+        /* localStorage no disponible */
+      }
+    };
+    if (!recuperar || leido.current) return;
+    leido.current = true;
     try {
       const raw = window.localStorage.getItem(CLAVE_MATERIA_PUBLICA);
       if (!raw) return;
-      const g = JSON.parse(raw) as { secciones?: SeccionUI[] };
-      if (g.secciones?.length) setSecciones(seccionesUIaBorrador(g.secciones));
-      window.localStorage.removeItem(CLAVE_MATERIA_PUBLICA);
+      let g: { contexto?: { materia?: unknown }; secciones?: SeccionUI[] };
+      try {
+        g = JSON.parse(raw);
+      } catch {
+        descartarBorrador();
+        return;
+      }
+      // Un borrador ilegible o sin secciones no se puede recuperar nunca: se
+      // borra, o el aviso de /semestre ofrecería "Recuperarla" para siempre.
+      if (!g || !Array.isArray(g.secciones) || g.secciones.length === 0) {
+        descartarBorrador();
+        return;
+      }
+      setSecciones(seccionesUIaBorrador(g.secciones));
+      const texto = typeof g.contexto?.materia === "string" ? g.contexto.materia : "";
+      const id = materiaDelBorrador(texto, materias);
+      if (id) setMateriaPlanId(id);
+      setRecuperado({ notas: notasDelBorrador(g.secciones), materia: nombreDelBorrador(texto), encontrada: !!id });
     } catch {
-      /* localStorage no disponible */
+      /* localStorage no disponible o borrador ilegible: se arranca de cero */
     }
-  }, [recuperar]);
+  }, [recuperar, materias]);
+
+  const notasEscritas = recuperado ? contarNotasEscritas(recuperado.notas) : 0;
 
   const materia = materias.find((m) => m.id === materiaPlanId);
   const calificable = materia ? esCalificable(materia.creditos) : false;
@@ -112,6 +157,7 @@ export default function AgregarMateriaForm({
       {/* Periodo destino (fijado desde /semestre) */}
       <input type="hidden" name="anio" value={anio} />
       <input type="hidden" name="tipo" value={tipo} />
+      {recuperado && <input type="hidden" name="recuperado" value="1" />}
       <p className="text-16-medium !text-black-300">
         Agregando a <span className="font-semibold text-tinta">{nombrePeriodo(anio, tipo)}</span>{" "}
         <Link
@@ -121,6 +167,28 @@ export default function AgregarMateriaForm({
           cambiar
         </Link>
       </p>
+
+      {recuperado && (
+        <div className="bg-crema border border-hairline rounded-xl p-4" role="status">
+          <p className="text-16-medium text-tinta">
+            Recuperamos la materia que calculaste
+            {recuperado.materia ? (
+              <>
+                {" "}
+                (<span className="font-semibold">{recuperado.materia}</span>)
+              </>
+            ) : null}
+            {notasEscritas > 0
+              ? `, con ${notasEscritas} ${notasEscritas === 1 ? "nota" : "notas"} que ya escribiste.`
+              : "."}
+          </p>
+          {!recuperado.encontrada && (
+            <p className="text-14-normal !text-black-300 mt-1">
+              No la encontramos sola en tu plan: elígela de la lista.
+            </p>
+          )}
+        </div>
+      )}
 
       {/* Materia */}
       <div>
@@ -177,7 +245,12 @@ export default function AgregarMateriaForm({
           <label className="block text-16-medium font-semibold mb-3">Esquema de evaluación</label>
           <EditorSecciones secciones={secciones} onChange={setSecciones} profesores={profesores} />
           {/* Árbol de secciones serializado para el Server Action */}
-          <input type="hidden" name="secciones" value={JSON.stringify(secciones)} readOnly />
+          <input
+            type="hidden"
+            name="secciones"
+            value={JSON.stringify(recuperado ? adjuntarNotas(secciones, recuperado.notas) : secciones)}
+            readOnly
+          />
         </div>
       )}
 

@@ -28,6 +28,7 @@ import {
   validarEstructuraEsquema,
 } from "@/lib/esquema";
 import { buscar as buscarTexto, normalizar } from "@/lib/texto";
+import { ajustarCantidadNotas, idLocal, notaLocalVacia } from "@/lib/notasLocales";
 import { iniciarSesion } from "../nav-actions";
 import { buscarMateriasPublico, buscarProfesoresPublico } from "./actions";
 
@@ -39,15 +40,11 @@ const COLORES_SEG = ["#6E3E58", "#834D6B", "#9A5E7C", "#5A2F46", "#8F5878", "#A9
 
 const toEval = aEval;
 
-// Notas vacías para una (sub)sección de la calculadora pública.
+// Notas vacías para una (sub)sección de la calculadora pública. Cada una con su
+// propio id (lib/notasLocales.ts): con la marca de tiempo sola, dos notas
+// creadas en el mismo milisegundo salían con el mismo id.
 function notasVaciasUI(prefijo: string, cantidad: number): NotaUI[] {
-  return Array.from({ length: cantidad }, (_, i) => ({
-    id: `${prefijo}-n${i + 1}-${Math.round(performance.now())}-${i}`,
-    orden: i + 1,
-    descripcion: null,
-    puntaje: null,
-    puntajeMax: 100,
-  }));
+  return Array.from({ length: cantidad }, (_, i) => notaLocalVacia(prefijo, i + 1));
 }
 
 // Notas truncadas a entero (la UTP trunca); nunca con decimales.
@@ -371,26 +368,13 @@ export default function AsistenteCalculadora({ universidades }: { universidades:
       Math.min(LIMITES_ESQUEMA.CANTIDAD_MAX, Math.round(cRaw)),
     );
     setSecciones((prev) =>
-      prev.map((s, idx) => {
-        if (idx !== i) return s;
-        const notas = [...s.notas];
-        while (notas.length < c)
-          notas.push({
-            id: `${s.id}-n${notas.length + 1}-${Math.round(performance.now())}-${notas.length}`,
-            orden: notas.length + 1,
-            descripcion: null,
-            puntaje: null,
-            puntajeMax: 100,
-          });
-        while (notas.length > c) notas.pop();
-        return { ...s, cantidad: c, notas: notas.map((n, k) => ({ ...n, orden: k + 1 })) };
-      }),
+      prev.map((s, idx) => (idx === i ? { ...s, cantidad: c, notas: ajustarCantidadNotas(s.notas, c, s.id) } : s)),
     );
   }
   function agregarSeccion() {
     if (secciones.length >= LIMITES_ESQUEMA.MAX_SECCIONES) return;
     setSecciones((prev) => {
-      const id = `s${prev.length + 1}-${Math.round(performance.now())}`;
+      const id = idLocal(`s${prev.length + 1}`);
       const nueva: SeccionUI = {
         id,
         nombre: "",
@@ -472,19 +456,13 @@ export default function AsistenteCalculadora({ universidades }: { universidades:
       Math.min(LIMITES_ESQUEMA.CANTIDAD_MAX, Math.round(cRaw)),
     );
     mapSub(i, (subs) =>
-      subs.map((x, idx) => {
-        if (idx !== j) return x;
-        const notas = [...x.notas];
-        while (notas.length < c) notas.push(notasVaciasUI(`${x.id}-x`, 1)[0]);
-        while (notas.length > c) notas.pop();
-        return { ...x, cantidad: c, notas: notas.map((n, k) => ({ ...n, orden: k + 1 })) };
-      }),
+      subs.map((x, idx) => (idx === j ? { ...x, cantidad: c, notas: ajustarCantidadNotas(x.notas, c, x.id) } : x)),
     );
   }
   function agregarSub(i: number) {
     mapSub(i, (subs) => {
       if (subs.length >= LIMITES_ESQUEMA.MAX_SUBSECCIONES) return subs;
-      const id = `${secciones[i].id}-${subs.length + 1}-${Math.round(performance.now())}`;
+      const id = idLocal(`${secciones[i].id}-${subs.length + 1}`);
       return [...subs, { id, nombre: "", porcentaje: 0, cantidad: 1, orden: subs.length + 1, notas: notasVaciasUI(id, 1) }];
     });
   }

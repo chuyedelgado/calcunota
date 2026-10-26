@@ -15,15 +15,20 @@ import { calcularIndiceDesdeCursos, type CursoParaIndice } from "@/lib/indice";
 import { estadoDeCierre } from "@/lib/resultadoCurso";
 import { resolverProfesor, resolverProfesores } from "@/lib/catalogoProfesores";
 import { validarEstructuraEsquema } from "@/lib/esquema";
+import { notasParaCrear, validarNotasIniciales, type NotaInicial } from "@/lib/borradorPublico";
+import { esDuplicado, mensajeMateriasNoCreadas } from "@/lib/errorPrisma";
 import { parseTipoPeriodo } from "./periodo";
 
 export type EstadoCrearCurso = { error?: string };
 
-type SubFila = { nombre: string; porcentaje: number; cantidad: number };
+// `notas` solo llega al recuperar la materia de la calculadora pública: son las
+// que el visitante ya escribió. Se valida con validarNotasIniciales antes de usarla.
+type SubFila = { nombre: string; porcentaje: number; cantidad: number; notas?: unknown };
 type FilaSeccion = {
   nombre: string;
   porcentaje: number;
   cantidad: number;
+  notas?: unknown;
   /** Id de un profesor del catálogo verificado. Ya no se acepta un nombre. */
   profesorId?: string | null;
   subsecciones?: SubFila[];
@@ -49,10 +54,6 @@ function filasAEval(filas: FilaSeccion[]) {
         }
       : { nombre: f.nombre, porcentaje: f.porcentaje, cantidad: f.cantidad, notas: [] };
   });
-}
-
-function notasVaciasCreate(cantidad: number) {
-  return Array.from({ length: cantidad }, (_, k) => ({ orden: k + 1, puntaje: null, puntajeMax: 100 }));
 }
 
 export async function crearCurso(
@@ -121,6 +122,27 @@ export async function crearCurso(
         return { error: `Las subsecciones de "${s.nombre}" deben sumar 100 (ahora suman ${s.suma}).` };
       }
       return { error: `Los porcentajes deben sumar 100 (ahora suman ${v.suma}).` };
+    }
+  }
+
+  // Notas que trae la materia recuperada de /calcular, por sección hoja (fila i,
+  // o fila i + subsección j). Cada puntaje entre 0 y su máximo; null = pendiente.
+  const notasIniciales = new Map<string, NotaInicial[]>();
+  for (const [i, f] of filas.entries()) {
+    const subs = f.subsecciones ?? [];
+    const hojas =
+      subs.length > 0
+        ? subs.map((x, j) => ({
+            clave: `${i}:${j}`,
+            notas: x.notas,
+            cantidad: x.cantidad,
+            etiqueta: `${f.nombre.trim()} · ${x.nombre.trim()}`,
+          }))
+        : [{ clave: `${i}`, notas: f.notas, cantidad: f.cantidad, etiqueta: f.nombre.trim() }];
+    for (const h of hojas) {
+      const r = validarNotasIniciales(h.notas, h.cantidad, h.etiqueta);
+      if (!r.ok) return { error: r.error };
+      notasIniciales.set(h.clave, r.notas);
     }
   }
 
@@ -200,7 +222,7 @@ export async function crearCurso(
                 porcentaje: sub.porcentaje,
                 cantidad: sub.cantidad,
                 orden: j + 1,
-                notas: { create: notasVaciasCreate(sub.cantidad) },
+                notas: { create: notasParaCrear(sub.cantidad, notasIniciales.get(`${i}:${j}`)) },
               },
             });
           }
@@ -212,8 +234,9 @@ export async function crearCurso(
               porcentaje: f.porcentaje,
               cantidad: f.cantidad,
               orden: i + 1,
-              // Notas pre-creadas en null: la calculadora sólo las rellena.
-              notas: { create: notasVaciasCreate(f.cantidad) },
+              // Notas pre-creadas: en null (pendientes) salvo las que el
+              // estudiante trajo de /calcular. La calculadora solo las rellena.
+              notas: { create: notasParaCrear(f.cantidad, notasIniciales.get(`${i}`)) },
             },
           });
         }
@@ -221,13 +244,17 @@ export async function crearCurso(
     });
   } catch (e) {
     // Choca con @@unique([perfilId, materiaId, periodoId]).
-    if (e && typeof e === "object" && "code" in e && (e as { code?: string }).code === "P2002") {
+    if (esDuplicado(e)) {
       return { error: "Ya tienes esta materia en este periodo." };
     }
+    console.error("crearCurso: no se pudo crear el curso", e);
     return { error: "No se pudo crear la materia." };
   }
 
-  redirect(`/semestre?anio=${anio}&tipo=${tipo}`);
+  // Si la materia venía de la calculadora pública, /semestre borra el borrador
+  // de localStorage al ver `recuperado=1`: solo ahora sabemos que se guardó.
+  const recuperado = formData.get("recuperado") === "1" ? "&recuperado=1" : "";
+  redirect(`/semestre?anio=${anio}&tipo=${tipo}${recuperado}`);
 }
 
 // ============================================================
@@ -266,8 +293,10 @@ export async function crearSemestre(input: {
   const entradasProf = Object.entries(input.profesores ?? {}).filter(([, id]) => String(id ?? "").trim());
   const rProfs = await resolverProfesores(perfil.universidadId, entradasProf.map(([, id]) => id));
   if (!rProfs.ok) return { ok: false, error: rProfs.error };
+  // Recortado igual que en resolverProfesores: si no, un id con espacios pasa la
+  // validación y luego no casa con ningún Profesor al escribir el Curso.
   const profesorIdPorMateria = new Map<string, string>(
-    entradasProf.map(([mpId, id]) => [mpId, String(id)]),
+    entradasProf.map(([mpId, id]) => [mpId, String(id).trim()]),
   );
 
   const periodo = await prisma.periodo.upsert({
@@ -277,10 +306,21 @@ export async function crearSemestre(input: {
     select: { id: true },
   });
 
+  // Las que fallan por algo distinto de "ya existe" se informan por nombre: antes
+  // un `catch { continue }` las perdía en silencio y el estudiante veía su
+  // semestre con materias de menos sin ningún aviso.
+  const noCreadas: string[] = [];
+  let creadas = 0;
   for (const mpId of input.materiaPlanIds) {
     const mp = await prisma.materiaPlan.findUnique({
       where: { id: mpId },
-      select: { planId: true, materiaId: true, creditos: true, fundamental: true },
+      select: {
+        planId: true,
+        materiaId: true,
+        creditos: true,
+        fundamental: true,
+        materia: { select: { nombre: true } },
+      },
     });
     if (!mp || mp.planId !== perfil.planId) continue; // ignora lo que no es del plan
 
@@ -323,9 +363,17 @@ export async function crearSemestre(input: {
             : {}),
         },
       });
-    } catch {
-      continue; // ya existe esa materia en el periodo
+      creadas += 1;
+    } catch (e) {
+      // Ya existe esa materia en el periodo: no hay nada que crear.
+      if (esDuplicado(e)) continue;
+      console.error("crearSemestre: no se pudo crear el curso", mpId, e);
+      noCreadas.push(mp.materia.nombre);
     }
+  }
+
+  if (noCreadas.length > 0) {
+    return { ok: false, error: mensajeMateriasNoCreadas(noCreadas, creadas) };
   }
 
   redirect(`/semestre?anio=${input.anio}&tipo=${input.tipo}`);

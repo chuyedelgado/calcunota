@@ -7,15 +7,24 @@ import { CLAVE_MATERIA_PUBLICA } from "@/components/calculadora/tipos";
 
 // Muestra el aviso solo si el visitante calculó una materia sin cuenta y ese
 // borrador sigue en este dispositivo.
-export default function RecuperarBanner({ query }: { query: string }) {
+//
+// `recuperado` llega cuando crearCurso acaba de guardar esa materia
+// (?recuperado=1): es el único punto donde se sabe que el guardado salió bien,
+// así que aquí, y no al abrir el formulario, se borra el borrador.
+export default function RecuperarBanner({ query, recuperado = false }: { query: string; recuperado?: boolean }) {
   const [hay, setHay] = useState(false);
   useEffect(() => {
     try {
+      if (recuperado) {
+        window.localStorage.removeItem(CLAVE_MATERIA_PUBLICA);
+        setHay(false);
+        return;
+      }
       setHay(!!window.localStorage.getItem(CLAVE_MATERIA_PUBLICA));
     } catch {
       /* localStorage no disponible */
     }
-  }, []);
+  }, [recuperado]);
 
   if (!hay) return null;
 

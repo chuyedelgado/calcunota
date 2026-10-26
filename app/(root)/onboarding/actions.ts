@@ -1,8 +1,9 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { auth } from "@/auth";
+import { auth, signOut } from "@/auth";
 import { prisma } from "@/lib/prisma";
+import { esDuplicado, esReferenciaRota } from "@/lib/errorPrisma";
 
 export type EstadoOnboarding = { error?: string };
 
@@ -80,6 +81,7 @@ export async function crearPerfil(
     indiceObjetivo = n;
   }
 
+  let fallo: "duplicado" | "sin-usuario" | null = null;
   try {
     await prisma.perfilEstudiante.create({
       data: {
@@ -90,10 +92,23 @@ export async function crearPerfil(
         indiceObjetivo,
       },
     });
-  } catch {
-    // Choca sólo si se creó un perfil en paralelo (userId @unique).
-    return { error: "Ya tienes un perfil creado." };
+  } catch (e) {
+    if (esDuplicado(e)) {
+      // Se creó un perfil en paralelo (userId @unique), p. ej. un doble envío:
+      // el perfil existe, así que se sigue como si este hubiera salido bien.
+      fallo = "duplicado";
+    } else if (esReferenciaRota(e)) {
+      // El User de la cookie ya no existe (cuenta eliminada con la sesión JWT
+      // todavía viva). Antes esto se leía como "Ya tienes un perfil" y el
+      // estudiante quedaba atascado: hay que cerrar la sesión y volver a entrar.
+      fallo = "sin-usuario";
+    } else {
+      console.error("crearPerfil: no se pudo crear el perfil", e);
+      return { error: "No pudimos crear tu perfil. Inténtalo de nuevo en un momento." };
+    }
   }
 
+  // redirect y signOut lanzan para navegar: van fuera del try.
+  if (fallo === "sin-usuario") await signOut({ redirectTo: "/" });
   redirect("/semestre");
 }

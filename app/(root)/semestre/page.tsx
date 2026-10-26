@@ -16,7 +16,7 @@ import { parseAnioPeriodo, parseTipoPeriodo, periodosEnRango } from "./periodo";
 export default async function SemestrePage({
   searchParams,
 }: {
-  searchParams: Promise<{ anio?: string; tipo?: string }>;
+  searchParams: Promise<{ anio?: string; tipo?: string; recuperado?: string }>;
 }) {
   const session = await auth();
   if (!session?.user?.id) {
@@ -206,7 +206,7 @@ export default async function SemestrePage({
         </div>
       </header>
 
-      <RecuperarBanner query={query} />
+      <RecuperarBanner query={query} recuperado={sp.recuperado === "1"} />
 
       {historialVacio && (
         <div className="max-w-3xl mx-auto mb-8 bg-primary-100 border-2 border-primary/30 rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-suave">

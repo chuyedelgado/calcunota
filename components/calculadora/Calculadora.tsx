@@ -112,9 +112,18 @@ export default function Calculadora({
 }: {
   secciones: SeccionUI[];
   fundamental: boolean;
-  onEditarNota: (seccionId: string, notaId: string, cambio: Partial<NotaUI>) => void;
+  // `inmediato` lo manda el "Guardar" de la hoja de nota: el estudiante pidió
+  // guardar, así que no se espera al autoguardado de las teclas.
+  onEditarNota: (
+    seccionId: string,
+    notaId: string,
+    cambio: Partial<NotaUI>,
+    opciones?: { inmediato?: boolean },
+  ) => void;
   onGuardarEsquema: (borrador: BorradorSeccion[]) => Promise<{ ok: boolean; error?: string }>;
   antesDeGuardarEsquema?: () => Promise<void>;
+  // Estado del guardado. Si se pasa (aunque sea null), su contenedor queda
+  // montado como región aria-live para que el lector de pantalla lo anuncie.
   indicador?: ReactNode;
   // Slot para la alerta de graduación del contexto de cuenta (/semestre). Si se
   // pasa (aunque sea null), reemplaza la alerta interna "camino a una D", que
@@ -168,7 +177,7 @@ export default function Calculadora({
       .filter((o) => !aseguradosAntes.has(o) && proyectar(evalDespues, o).yaAlcanzado)
       .at(-1);
 
-    onEditarNota(ref.seccionId, ref.notaId, { puntaje, puntajeMax, descripcion });
+    onEditarNota(ref.seccionId, ref.notaId, { puntaje, puntajeMax, descripcion }, { inmediato: true });
     setNotaAbierta(null);
     setEfecto({
       antes,
@@ -190,7 +199,11 @@ export default function Calculadora({
 
   return (
     <div className="space-y-8">
-      {indicador ? <div className="text-right h-5">{indicador}</div> : null}
+      {indicador !== undefined ? (
+        <div className="text-right min-h-5" role="status" aria-live="polite">
+          {indicador}
+        </div>
+      ) : null}
 
       {/* Panel de resultados — "Nota actual" es la protagonista */}
       <div className="space-y-3">

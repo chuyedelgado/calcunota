@@ -178,10 +178,13 @@ export default function CargaHistorial({
     setErrorGrupo((p) => ({ ...p, [g.key]: "" }));
     const r = await guardarHistorial(items);
     setGuardandoGrupo(null);
-    if (r.ok) {
+    // Aunque falle, lo que venga en `guardados` SÍ quedó en la base (lote a
+    // medias): se refleja para que el reintento solo mande lo que falta.
+    if (r.guardados.length > 0) {
       setCursos((prev) => [...prev, ...r.guardados]);
       setYaCargadas((prev) => new Set([...prev, ...r.guardados.map((c) => c.materiaId)]));
-    } else {
+    }
+    if (!r.ok) {
       setErrorGrupo((p) => ({ ...p, [g.key]: r.error ?? "No se pudo guardar." }));
     }
   }
@@ -446,6 +449,7 @@ function BusquedaLibre({
   const [resultados, setResultados] = useState<MateriaBuscada[]>([]);
   const [filas, setFilas] = useState<FilaManual[]>([]);
   const [guardando, setGuardando] = useState<string | null>(null);
+  const [errorFila, setErrorFila] = useState<Record<string, string>>({});
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   function onQuery(v: string) {
@@ -483,6 +487,7 @@ function BusquedaLibre({
     const calificable = esCalificable(creditos);
     if (calificable && f.letra === null) return;
     setGuardando(f.materia.id);
+    setErrorFila((p) => ({ ...p, [f.materia.id]: "" }));
     const r = await guardarHistorial([
       {
         materiaId: f.materia.id,
@@ -498,6 +503,9 @@ function BusquedaLibre({
     if (r.ok) {
       onGuardado(r.guardados);
       setFilas((prev) => prev.filter((_, idx) => idx !== i));
+    } else {
+      // Antes el fallo se ignoraba: el botón volvía a "Guardar materia" sin decir nada.
+      setErrorFila((p) => ({ ...p, [f.materia.id]: r.error ?? "No se pudo guardar." }));
     }
   }
 
@@ -569,6 +577,11 @@ function BusquedaLibre({
             >
               {guardando === f.materia.id ? "Guardando…" : "Guardar materia"}
             </Button>
+            {errorFila[f.materia.id] && (
+              <p className="text-14-normal !text-rojo-fuerte" role="alert">
+                {errorFila[f.materia.id]}
+              </p>
+            )}
           </div>
         );
       })}

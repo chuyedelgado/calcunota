@@ -15,6 +15,7 @@ import { materiasDeUniversidad } from "@/lib/catalogo";
 import { resolverProfesores } from "@/lib/catalogoProfesores";
 import { aliasDeMateria } from "@/lib/alias";
 import { resolverCreditosCurso } from "@/lib/creditosCurso";
+import { esDuplicado, mensajeMateriasNoCreadas } from "@/lib/errorPrisma";
 
 async function perfilDeSesion() {
   const session = await auth();
@@ -103,6 +104,8 @@ export type CursoGuardado = {
   tipo: TipoPeriodo;
 };
 
+// Con `ok: false` y `guardados` no vacío, el lote se guardó a medias: los de
+// `guardados` SÍ quedaron en la base y `error` nombra los que no.
 export type ResultadoHistorial = { ok: boolean; error?: string; guardados: CursoGuardado[] };
 
 export async function guardarHistorial(items: ItemHistorial[]): Promise<ResultadoHistorial> {
@@ -216,6 +219,7 @@ export async function guardarHistorial(items: ItemHistorial[]): Promise<Resultad
   for (const r of resueltos) push(r.materiaId, secuenciaDePeriodo(r.anio, r.tipo));
 
   const guardados: CursoGuardado[] = [];
+  const fallidos: string[] = []; // materiaId de los que fallaron por algo inesperado
   for (const r of resueltos) {
     const seq = secuenciaDePeriodo(r.anio, r.tipo);
     const esRepeticion = (seqPorMateria.get(r.materiaId) ?? []).some((s) => s < seq);
@@ -262,9 +266,35 @@ export async function guardarHistorial(items: ItemHistorial[]): Promise<Resultad
         anio: r.anio,
         tipo: r.tipo,
       });
-    } catch {
-      continue;
+    } catch (e) {
+      // Ya estaba en ese periodo: no se duplica y no es un error.
+      if (esDuplicado(e)) continue;
+      console.error("guardarHistorial: no se pudo guardar el curso", r.materiaId, e);
+      fallidos.push(r.materiaId);
     }
+  }
+
+  if (fallidos.length > 0) {
+    // Si la base es justo lo que falló, esta lectura también puede fallar: el
+    // aviso sale igual, sin los nombres.
+    const nombre = new Map<string, string>();
+    try {
+      const materias = await prisma.materia.findMany({
+        where: { id: { in: fallidos } },
+        select: { id: true, nombre: true },
+      });
+      for (const m of materias) nombre.set(m.id, m.nombre);
+    } catch {
+      /* sin nombres */
+    }
+    return {
+      ok: false,
+      error: mensajeMateriasNoCreadas(
+        fallidos.map((id) => nombre.get(id) ?? "una materia"),
+        guardados.length,
+      ),
+      guardados,
+    };
   }
 
   return { ok: true, guardados };
