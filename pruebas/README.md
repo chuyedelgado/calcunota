@@ -69,3 +69,56 @@ corregida, el mismo caso pasa."*
 - **Falta algo:** `npm install`.
 - **Un total distinto del esperado:** cierra la terminal y abre otra. El
   lanzador ya ignora una `CALCUNOTA_DEFECTO` olvidada, pero así se descarta.
+
+---
+
+# Pruebas de interfaz (Playwright)
+
+Tres casos sobre el **asistente público** (`/calcular`) en un navegador real, a
+375 px. Cubren CU-07 y CU-08 desde la pantalla.
+
+```bash
+npm run test:e2e
+```
+
+**CU-11 queda fuera**: vive detrás de la sesión y el login es con Google, que no
+se automatiza.
+
+## Montaje, una vez por computadora
+
+A diferencia de los 9 casos de Vitest, estos **sí necesitan base de datos**:
+`/calcular` es un Server Component que consulta las universidades antes de
+pintar nada. Se usa una base LOCAL, nunca la de desarrollo ni la de producción.
+
+```bash
+brew services start postgresql@16     # o el Postgres que tengas
+createdb calcunota_e2e
+
+E2E="postgresql://$(whoami)@localhost:5432/calcunota_e2e"
+DATABASE_URL="$E2E" DIRECT_DATABASE_URL="$E2E" npx prisma migrate deploy
+DATABASE_URL="$E2E" DIRECT_DATABASE_URL="$E2E" npx prisma db seed
+
+npx playwright install chromium       # ~100 MB, una sola vez
+```
+
+`playwright.config.ts` levanta `npm run dev` solo, apuntando a esa base. Si tu
+base local se llama distinto, pásala con `E2E_DATABASE_URL`.
+
+## Qué comprueba cada caso
+
+| Caso | Qué verifica |
+|---|---|
+| CP-E01 | Al mover un peso, el asistente reparte y la suma sigue en 100; se puede avanzar |
+| CP-E02 | Un nombre de sección vacío bloquea el avance **con el mensaje literal de `lib/esquema.ts`** |
+| CP-E03 | Un 88 en el Parcial #1 pinta 17 / 100, "En juego 80", máxima 97 y promedio 88 |
+
+## Dos cosas que estos casos enseñaron
+
+**La pantalla muestra 17, no 17.6.** El motor calcula 17.6 y el asistente pinta
+`formatearNota()`, que trunca, porque la UTP trunca. Una prueba unitaria sobre
+`calcularEstadoMateria` nunca ve esa diferencia; el estudiante solo ve esa.
+
+**Un esquema que no suma 100 no es alcanzable desde la interfaz.** Al cambiar un
+peso, el asistente reparte el resto automáticamente. Por eso CP-E01 comprueba el
+invariante ("siempre suma 100") en vez de intentar romperlo: esa validación solo
+se puede ejercitar en el servidor, que es lo que hacen CP-07 y CP-08 en Vitest.

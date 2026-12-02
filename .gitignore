@@ -63,3 +63,7 @@ next-env.d.ts
 # …salvo las migraciones de Prisma, que SÍ van versionadas: sin ellas el
 # `migrate deploy` del build no tendría nada que aplicar.
 !prisma/migrations/**/*.sql
+
+# Playwright
+test-results/
+playwright-report/

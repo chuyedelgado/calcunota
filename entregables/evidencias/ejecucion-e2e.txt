@@ -1,0 +1,8 @@
+
+Running 3 tests using 1 worker
+
+  ✓  1 [movil-375] › pruebas/e2e/cu07-cu08-asistente.spec.ts:31:3 › CU-07 · Definir el esquema de evaluación › CP-E01 · Los pesos siguen sumando 100 al cambiar uno, y deja avanzar (926ms)
+  ✓  2 [movil-375] › pruebas/e2e/cu07-cu08-asistente.spec.ts:52:3 › CU-07 · Definir el esquema de evaluación › CP-E02 · Un nombre de sección inválido bloquea el avance con el motivo (622ms)
+  ✓  3 [movil-375] › pruebas/e2e/cu07-cu08-asistente.spec.ts:72:3 › CU-08 · Registrar calificaciones de evaluación › CP-E03 · Registrar 88 en el Parcial #1 actualiza la pantalla de resultados (1.4s)
+
+  3 passed (6.8s)
