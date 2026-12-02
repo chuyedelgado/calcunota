@@ -1,0 +1,115 @@
+
+> calcunota@0.1.0 test:proyecto:defectos
+> node pruebas/ejecutar.mjs --defectos
+
+
+  Versión bajo prueba: DEFECTUOSA (un defecto reinyectado por caso)
+    CU-07  CP-07 sin defecto   CP-08 ← D-07   CP-09 ← D-08
+    CU-08  CP-01 sin defecto   CP-02 ← D-01   CP-03 ← D-03
+    CU-11  CP-04 sin defecto   CP-05 ← D-02   CP-06 ← D-06
+  Resultado esperado: 3 casos pasan (exitosos) y 6 fallan (no satisfactorios)
+
+
+ RUN  v4.1.10 /Users/jesusdelgado/Documents/calcunota-nextjs
+
+ ❯ pruebas/casos/cu07-esquema.test.ts (3 tests | 2 failed) 4ms
+     × CP-08 · Rechaza una sección con 500 evaluaciones (máximo 20) 2ms
+     × CP-09 · Rechaza un nombre de sección con marcado HTML 0ms
+ ❯ pruebas/casos/cu08-calificaciones.test.ts (3 tests | 2 failed) 4ms
+     × CP-02 · Normaliza a 100 un laboratorio calificado sobre 50 (43/50) 1ms
+     × CP-03 · Comunica A cuando la suma ponderada vale 91 (coma flotante) 1ms
+ ❯ pruebas/casos/cu11-cierre.test.ts (3 tests | 2 failed) 5ms
+     × CP-05 · Al repetir con A una D de verano, la D sale del índice 2ms
+     × CP-06 · El curso lleva los créditos del plan del estudiante (4), no los del catálogo (3) 1ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 6 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  pruebas/casos/cu07-esquema.test.ts > CU-07 > CP-08 · Rechaza una sección con 500 evaluaciones (máximo 20)
+AssertionError: El servidor debe rechazar el esquema: expected null not to be null
+ ❯ pruebas/casos/cu07-esquema.test.ts:54:63
+     52|
+     53|     const error = validarEstructuraEsquema(esquemaCon500Notas);
+     54|     expect(error, "El servidor debe rechazar el esquema").not.toBeNull…
+       |                                                               ^
+     55|     expect(error, "El mensaje debe decir cuál es el límite").toContain…
+     56|     expect(error, "El mensaje debe nombrar la sección culpable").toCon…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/6]⎯
+
+ FAIL  pruebas/casos/cu07-esquema.test.ts > CU-07 > CP-09 · Rechaza un nombre de sección con marcado HTML
+AssertionError: El servidor debe rechazar el nombre: expected null not to be null
+ ❯ pruebas/casos/cu07-esquema.test.ts:61:62
+     59|   it("CP-09 · Rechaza un nombre de sección con marcado HTML", () => {
+     60|     const error = validarEstructuraEsquema(esquemaConNombreHostil);
+     61|     expect(error, "El servidor debe rechazar el nombre").not.toBeNull(…
+       |                                                              ^
+     62|     expect(error, "El mensaje debe explicar el motivo").toContain("car…
+     63|     expect(error, "El mensaje debe mostrar el nombre rechazado").toCon…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/6]⎯
+
+ FAIL  pruebas/casos/cu08-calificaciones.test.ts > CU-08 > CP-02 · Normaliza a 100 un laboratorio calificado sobre 50 (43/50)
+AssertionError: Nota actual (puntos asegurados sobre 100): expected 1020.9333333333333 to be close to 27.63, received difference is 993.3033333333333, but expected 0.005
+ ❯ pruebas/casos/cu08-calificaciones.test.ts:46:76
+     44|
+     45|     // (88/100)·20 + (43/50)·(35/3) = 17.60 + 10.0333 = 27.6333
+     46|     expect(estado.notaActual, "Nota actual (puntos asegurados sobre 10…
+       |                                                                            ^
+     47|     expect(estado.porcentajeRestante, "Porcentaje en juego").toBeClose…
+     48|     expect(estado.notaMaxima, "Nota máxima alcanzable").toBeCloseTo(95…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/6]⎯
+
+ FAIL  pruebas/casos/cu08-calificaciones.test.ts > CU-08 > CP-03 · Comunica A cuando la suma ponderada vale 91 (coma flotante)
+AssertionError: Letra comunicada: expected 'B' to be 'A' // Object.is equality
+
+Expected: "A"
+Received: "B"
+
+ ❯ pruebas/casos/cu08-calificaciones.test.ts:67:63
+     65|     expect(estado.notaActual, "La nota equivale a 91").toBeCloseTo(91,…
+     66|
+     67|     expect(notaALetra(estado.notaActual), "Letra comunicada").toBe("A"…
+       |                                                               ^
+     68|     expect(notaAPuntos(estado.notaActual), "Puntos por crédito").toBe(…
+     69|     expect(formatearNota(estado.notaActual), "Nota mostrada al estudia…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/6]⎯
+
+ FAIL  pruebas/casos/cu11-cierre.test.ts > CU-11 > CP-05 · Al repetir con A una D de verano, la D sale del índice
+AssertionError: La D anterior queda excluida del cálculo: expected [] to include 'calc1-verano'
+ ❯ pruebas/casos/cu11-cierre.test.ts:66:69
+     64|     // El verano precede al primer semestre del MISMO año: por eso el …
+     65|     // con D es el anterior y desaparece del numerador y del denominad…
+     66|     expect(r.excluidos, "La D anterior queda excluida del cálculo").to…
+       |                                                                     ^
+     67|     expect(r.puntos, "Puntos (320 + 3 × 4)").toBe(332);
+     68|     expect(r.creditos, "Créditos (116 + 4), sin los 4 de la D").toBe(1…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/6]⎯
+
+ FAIL  pruebas/casos/cu11-cierre.test.ts > CU-11 > CP-06 · El curso lleva los créditos del plan del estudiante (4), no los del catálogo (3)
+AssertionError: Créditos asignados al curso: expected 3 to be 4 // Object.is equality
+
+- Expected
++ Received
+
+- 4
++ 3
+
+ ❯ pruebas/casos/cu11-cierre.test.ts:80:64
+     78|     );
+     79|
+     80|     expect(emparejado.creditos, "Créditos asignados al curso").toBe(4);
+       |                                                                ^
+     81|     expect(emparejado.materiaId, "Materia resuelta").toBe("mat-ed-plan…
+     82|     expect(emparejado.fueraDelPlan, "La materia está en el plan del es…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/6]⎯
+
+
+ Test Files  3 failed (3)
+      Tests  6 failed | 3 passed (9)
+   Start at  11:49:12
+   Duration  142ms (transform 125ms, setup 42ms, import 128ms, tests 14ms, environment 0ms)
+

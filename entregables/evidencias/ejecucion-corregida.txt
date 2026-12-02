@@ -1,0 +1,17 @@
+
+> calcunota@0.1.0 test:proyecto
+> node pruebas/ejecutar.mjs
+
+
+  Versión bajo prueba: CORREGIDA (código vigente de lib/)
+  Resultado esperado: los 9 casos pasan
+
+
+ RUN  v4.1.10 /Users/jesusdelgado/Documents/calcunota-nextjs
+
+
+ Test Files  3 passed (3)
+      Tests  9 passed (9)
+   Start at  11:49:12
+   Duration  114ms (transform 104ms, setup 0ms, import 145ms, tests 7ms, environment 0ms)
+

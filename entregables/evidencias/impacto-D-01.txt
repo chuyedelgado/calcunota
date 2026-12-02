@@ -1,0 +1,43 @@
+
+  Versión bajo prueba: DEFECTUOSA (D-01 encendido en TODOS los casos)
+
+
+ RUN  v4.1.10 /Users/jesusdelgado/Documents/calcunota-nextjs
+
+ ❯ pruebas/casos/cu08-calificaciones.test.ts (3 tests | 1 failed) 3ms
+     × CP-02 · Normaliza a 100 un laboratorio calificado sobre 50 (43/50) 1ms
+ ❯ pruebas/casos/cu11-cierre.test.ts (3 tests | 1 failed) 4ms
+     × CP-04 · Cierra Programación II con 87.25 (B) y recalcula el índice 2ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  pruebas/casos/cu08-calificaciones.test.ts > CU-08 > CP-02 · Normaliza a 100 un laboratorio calificado sobre 50 (43/50)
+AssertionError: Nota actual (puntos asegurados sobre 100): expected 1020.9333333333333 to be close to 27.63, received difference is 993.3033333333333, but expected 0.005
+ ❯ pruebas/casos/cu08-calificaciones.test.ts:46:76
+     44|
+     45|     // (88/100)·20 + (43/50)·(35/3) = 17.60 + 10.0333 = 27.6333
+     46|     expect(estado.notaActual, "Nota actual (puntos asegurados sobre 10…
+       |                                                                            ^
+     47|     expect(estado.porcentajeRestante, "Porcentaje en juego").toBeClose…
+     48|     expect(estado.notaMaxima, "Nota máxima alcanzable").toBeCloseTo(95…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  pruebas/casos/cu11-cierre.test.ts > CU-11 > CP-04 · Cierra Programación II con 87.25 (B) y recalcula el índice
+AssertionError: Calificación propuesta por el sistema: expected 3205.75 to be close to 87.25, received difference is 3118.5, but expected 0.005
+ ❯ pruebas/casos/cu11-cierre.test.ts:41:72
+     39|       programacionII({ parciales: [88, 92], laboratorios: [43, 47, 45]…
+     40|     );
+     41|     expect(estado.notaActual, "Calificación propuesta por el sistema")…
+       |                                                                        ^
+     42|     expect(formatearNota(estado.notaActual), "Calificación mostrada").…
+     43|     expect(notaALetra(estado.notaActual), "Letra").toBe("B");
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  2 failed | 1 passed (3)
+      Tests  2 failed | 7 passed (9)
+   Start at  11:49:13
+   Duration  123ms (transform 125ms, setup 35ms, import 128ms, tests 10ms, environment 0ms)
+
