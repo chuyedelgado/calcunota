@@ -19,7 +19,7 @@ import {
   NOMBRE_HOSTIL,
 } from "../datos";
 
-describe("CU-07", () => {
+describe("CU-07 · Definir el esquema de evaluación", () => {
   it("CP-07 · Acepta un esquema válido de tres secciones que suman 100 %", () => {
     expect(
       validarEstructuraEsquema(esquemaValido),

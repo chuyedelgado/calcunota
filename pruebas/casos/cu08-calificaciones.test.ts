@@ -1,6 +1,6 @@
 // CU-08 · Registrar calificaciones de evaluación
 //
-// CP-01 exitoso · CP-02 (D-01) y CP-03 (D-03) no satisfactorios.
+// CP-10 exitoso · CP-11 (D-01) y CP-12 (D-03) no satisfactorios.
 //
 // Esquema de Programación II: Parciales 40 % (2 sobre 100) · Laboratorios 35 %
 // (3 sobre 50) · Examen final 25 % (1). Cada parcial pesa 20 %, cada
@@ -16,8 +16,8 @@ import {
 } from "../sistema";
 import { programacionII, estructurasDeDatosLimite } from "../datos";
 
-describe("CU-08", () => {
-  it("CP-01 · Registra 88/100 en el Parcial #1 y actualiza la nota", () => {
+describe("CU-08 · Registrar calificaciones de evaluación", () => {
+  it("CP-10 · Registra 88/100 en el Parcial #1 y actualiza la nota", () => {
     const estado = calcularEstadoMateria(programacionII({ parciales: [88] }));
 
     // (88/100) · 20 % = 17.60 asegurados; quedan 80 % en juego.
@@ -37,7 +37,7 @@ describe("CU-08", () => {
     expect(paraLaA?.notaNecesaria, "Promedio necesario en lo que falta para la A").toBeCloseTo(91.8, 1);
   });
 
-  it("CP-02 · Normaliza a 100 un laboratorio calificado sobre 50 (43/50)", () => {
+  it("CP-11 · Normaliza a 100 un laboratorio calificado sobre 50 (43/50)", () => {
     const estado = calcularEstadoMateria(
       programacionII({ parciales: [88], laboratorios: [43] }),
     );
@@ -52,7 +52,7 @@ describe("CU-08", () => {
     expect(estado.notaMaxima, "Invariante: la nota no puede pasar de 100").toBeLessThanOrEqual(100);
   });
 
-  it("CP-03 · Comunica A cuando la suma ponderada vale 91 (coma flotante)", () => {
+  it("CP-12 · Comunica A cuando la suma ponderada vale 91 (coma flotante)", () => {
     const estado = calcularEstadoMateria(estructurasDeDatosLimite);
 
     // Precondición del caso: 30·84 + 35·92 + 35·96 vale 91 en aritmética

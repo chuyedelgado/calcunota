@@ -1,0 +1,36 @@
+CalcuNota · La capa de interfaz también detecta defectos reales
+Procedimiento: se reintroduce A MANO en el código de la app un defecto ya corregido,
+se corre solo el caso E2E que lo cubre, y se restaura el archivo (cmp idéntico al respaldo).
+Fecha: 2 de diciembre de 2026 (hora de Panamá) · --retries=0 para que la falla no se oculte con un reintento
+
+=== D-12 reintroducido a mano en lib/modoImportacion.ts (expresión de e210aef^) ===
+  ✘  1 [movil-375] › pruebas/e2e/cu04-importar.spec.ts:22:3 › CU-04 · Importar historial académico desde documento › CP-E02 · Importa el historial real: índice 3.00 y ningún modo preseleccionado (8.6s)
+  1) [movil-375] › pruebas/e2e/cu04-importar.spec.ts:22:3 › CU-04 · Importar historial académico desde documento › CP-E02 · Importa el historial real: índice 3.00 y ningún modo preseleccionado 
+    Error: «Añadir» no viene marcado
+    expect(locator).not.toBeChecked() failed
+    Expected: not checked
+    Received: checked
+    test-results/cu04-importar-CU-04-·-Impo-a6f55-ningún-modo-preseleccionado-movil-375/test-failed-1.png
+  1 failed
+    [movil-375] › pruebas/e2e/cu04-importar.spec.ts:22:3 › CU-04 · Importar historial académico desde documento › CP-E02 · Importa el historial real: índice 3.00 y ningún modo preseleccionado 
+
+Lectura: con D-12 la pantalla preselecciona un modo («Añadir»), que es exactamente el
+error que infló el índice del primer usuario de prueba (e210aef). CP-E02 lo detecta.
+
+=== D-10 reintroducido a mano en prepararCierre (filtro notaFinal: { not: null }) ===
+  ✘  1 [movil-375] › pruebas/e2e/cu11-cierre.spec.ts:20:3 › CU-11 · Cerrar una asignatura › CP-E06 · Propone 87 (B), parte del índice real con el historial y lo recalcula al cerrar (8.5s)
+  1) [movil-375] › pruebas/e2e/cu11-cierre.spec.ts:20:3 › CU-11 · Cerrar una asignatura › CP-E06 · Propone 87 (B), parte del índice real con el historial y lo recalcula al cerrar 
+    Error: Índice antes (con el historial) → después
+    expect(locator).toBeVisible() failed
+    Expected: visible
+    Error: element(s) not found
+    test-results/cu11-cierre-CU-11-·-Cerrar-eb676-al-y-lo-recalcula-al-cerrar-movil-375/test-failed-1.png
+  1 failed
+    [movil-375] › pruebas/e2e/cu11-cierre.spec.ts:20:3 › CU-11 · Cerrar una asignatura › CP-E06 · Propone 87 (B), parte del índice real con el historial y lo recalcula al cerrar 
+
+Lectura: con D-10 el cierre no recibe el historial importado (notaFinal null + letra),
+así que la línea «Tu índice: 3.00 → 2.97» no aparece con esos valores. CP-E06 lo detecta.
+D-10 no tiene caso de Vitest propio porque vive en una consulta de Prisma: solo la capa
+de interfaz, contra una base real, puede atraparlo. Esa es la razón de tener dos herramientas.
+
+Tras restaurar ambos archivos: npx playwright test → 7 passed.

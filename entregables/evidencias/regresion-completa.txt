@@ -1,13 +1,6 @@
 
-> calcunota@0.1.0 test
-> node pruebas/ejecutar.mjs --repo
-
-
- RUN  v4.1.10 /Users/jesusdelgado/Documents/calcunota-nextjs
-
-
- Test Files  27 passed (27)
-      Tests  421 passed | 3 expected fail (424)
-   Start at  11:49:13
-   Duration  519ms (transform 673ms, setup 0ms, import 1.15s, tests 216ms, environment 1ms)
+ Test Files  31 passed (31)
+      Tests  432 passed | 3 expected fail (435)
+   Start at  02:30:49
+   Duration  4.37s (transform 456ms, setup 0ms, import 1.22s, tests 338ms, environment 2ms)
 

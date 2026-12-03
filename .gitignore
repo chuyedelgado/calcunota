@@ -67,3 +67,6 @@ next-env.d.ts
 # Playwright
 test-results/
 playwright-report/
+
+# Pruebas de interfaz: cookies de sesión firmadas para la base local e2e
+pruebas/e2e/.auth/

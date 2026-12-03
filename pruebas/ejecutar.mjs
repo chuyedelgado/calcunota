@@ -10,9 +10,10 @@
 // En macOS y Linux la normalización no hace nada, así que el mismo comando
 // sirve para todo el equipo.
 //
-//   node pruebas/ejecutar.mjs                  → versión corregida, los 9 casos
+//   node pruebas/ejecutar.mjs                  → versión corregida, los 18 casos
 //   node pruebas/ejecutar.mjs --defectos       → versión defectuosa
-//   node pruebas/ejecutar.mjs --defectos cu08  → solo ese caso de uso
+//   node pruebas/ejecutar.mjs --defectos cu04  → solo ese caso de uso (cu01, cu04,
+//                                                cu07, cu08, cu11 o cu13)
 //   node pruebas/ejecutar.mjs --defecto=D-01   → un defecto en TODOS los casos
 //   node pruebas/ejecutar.mjs --repo           → la suite completa del repositorio
 
@@ -55,12 +56,15 @@ if (!soloRepo) {
       ? "un defecto reinyectado por caso"
       : "código vigente de lib/";
   console.log(`\n  Versión bajo prueba: ${version} (${detalle})`);
-  if (!conDefectos && !defectoForzado) console.log("  Resultado esperado: los 9 casos pasan\n");
+  if (!conDefectos && !defectoForzado) console.log("  Resultado esperado: los 18 casos pasan\n");
   else if (!defectoForzado) {
+    console.log("    CU-01  CP-01 sin defecto   CP-02 ← D-04   CP-03 ← D-11");
+    console.log("    CU-04  CP-04 sin defecto   CP-05 ← D-12   CP-06 ← D-13");
     console.log("    CU-07  CP-07 sin defecto   CP-08 ← D-07   CP-09 ← D-08");
-    console.log("    CU-08  CP-01 sin defecto   CP-02 ← D-01   CP-03 ← D-03");
-    console.log("    CU-11  CP-04 sin defecto   CP-05 ← D-02   CP-06 ← D-06");
-    console.log("  Resultado esperado: 3 casos pasan (exitosos) y 6 fallan (no satisfactorios)\n");
+    console.log("    CU-08  CP-10 sin defecto   CP-11 ← D-01   CP-12 ← D-03");
+    console.log("    CU-11  CP-13 sin defecto   CP-14 ← D-02   CP-15 ← D-06");
+    console.log("    CU-13  CP-16 sin defecto   CP-17 ← D-05   CP-18 ← D-14");
+    console.log("  Resultado esperado: 6 casos pasan (exitosos) y 12 fallan (no satisfactorios)\n");
   } else console.log("");
 }
 

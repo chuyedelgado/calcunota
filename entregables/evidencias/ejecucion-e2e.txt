@@ -1,8 +1,18 @@
+CalcuNota · Capa de interfaz (Playwright 1.65.2) · 7 casos E2E sobre los 6 casos de uso
+Proyecto: movil-375 (Chromium, 375 x 812, la pantalla del teléfono del usuario de prueba)
+Base: calcunota_e2e (local, sembrada por pruebas/e2e/preparar.ts; nunca desarrollo ni producción)
+Comando: npm run test:e2e
+Fecha: 2 de diciembre de 2026 (hora de Panamá) · Tres corridas consecutivas: 7/7, 7/7, 7/7 (23.9 s, 23.9 s, 24.1 s)
 
-Running 3 tests using 1 worker
 
-  ✓  1 [movil-375] › pruebas/e2e/cu07-cu08-asistente.spec.ts:31:3 › CU-07 · Definir el esquema de evaluación › CP-E01 · Los pesos siguen sumando 100 al cambiar uno, y deja avanzar (926ms)
-  ✓  2 [movil-375] › pruebas/e2e/cu07-cu08-asistente.spec.ts:52:3 › CU-07 · Definir el esquema de evaluación › CP-E02 · Un nombre de sección inválido bloquea el avance con el motivo (622ms)
-  ✓  3 [movil-375] › pruebas/e2e/cu07-cu08-asistente.spec.ts:72:3 › CU-08 · Registrar calificaciones de evaluación › CP-E03 · Registrar 88 en el Parcial #1 actualiza la pantalla de resultados (1.4s)
+Running 7 tests using 1 worker
 
-  3 passed (6.8s)
+  ✓  1 [movil-375] › pruebas/e2e/cu01-calculadora.spec.ts:11:3 › CU-01 · Calcular proyección de una asignatura sin registro › CP-E01 · Calcula Cálculo II sin cuenta y propone las metas para la B (2.7s)
+  ✓  2 [movil-375] › pruebas/e2e/cu04-importar.spec.ts:22:3 › CU-04 · Importar historial académico desde documento › CP-E02 · Importa el historial real: índice 3.00 y ningún modo preseleccionado (2.5s)
+  ✓  3 [movil-375] › pruebas/e2e/cu07-cu08-asistente.spec.ts:26:3 › CU-07 · Definir el esquema de evaluación › CP-E03 · Los pesos siguen sumando 100 al cambiar uno, y deja avanzar (1.1s)
+  ✓  4 [movil-375] › pruebas/e2e/cu07-cu08-asistente.spec.ts:47:3 › CU-07 · Definir el esquema de evaluación › CP-E04 · Un nombre de sección inválido bloquea el avance con el motivo (1.1s)
+  ✓  5 [movil-375] › pruebas/e2e/cu07-cu08-asistente.spec.ts:67:3 › CU-08 · Registrar calificaciones de evaluación › CP-E05 · Registrar 88 en el Parcial #1 actualiza la pantalla de resultados (2.0s)
+  ✓  6 [movil-375] › pruebas/e2e/cu11-cierre.spec.ts:20:3 › CU-11 · Cerrar una asignatura › CP-E06 · Propone 87 (B), parte del índice real con el historial y lo recalcula al cerrar (6.1s)
+  ✓  7 [movil-375] › pruebas/e2e/cu13-carrera.spec.ts:14:3 › CU-13 · Consultar índice académico y avance de carrera › CP-E07 · Muestra índice 3.00 y avance 119 de 203 créditos (873ms)
+
+  7 passed (24.1s)

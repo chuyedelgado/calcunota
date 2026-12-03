@@ -1,9 +1,9 @@
 // CU-11 · Cerrar una asignatura
 //
-// CP-04 exitoso · CP-05 (D-02) y CP-06 (D-06) no satisfactorios.
+// CP-13 exitoso · CP-14 (D-02) y CP-15 (D-06) no satisfactorios.
 //
 // Los índices se comparan por su VALOR EXACTO —puntos y créditos—, no por los
-// dos decimales que muestra la pantalla: en CP-06 dos índices distintos se ven
+// dos decimales que muestra la pantalla: en CP-15 dos índices distintos se ven
 // igual ("2.70" los dos) y el redondeo taparía el defecto.
 
 import { describe, it, expect } from "vitest";
@@ -27,8 +27,8 @@ import {
   catalogoGeneral,
 } from "../datos";
 
-describe("CU-11", () => {
-  it("CP-04 · Cierra Programación II con 87.25 (B) y recalcula el índice", () => {
+describe("CU-11 · Cerrar una asignatura", () => {
+  it("CP-13 · Cierra Programación II con 87.25 (B) y recalcula el índice", () => {
     // El expediente de partida se verifica ANTES de cerrar: si alguien toca
     // los datos, falla aquí y no en el resultado final.
     const antes = calcularIndiceDesdeCursos(expedientePrevio);
@@ -50,7 +50,7 @@ describe("CU-11", () => {
     expect(despues.indice.toFixed(2), "Índice como lo muestra la pantalla").toBe("2.72");
   });
 
-  it("CP-05 · Al repetir con A una D de verano, la D sale del índice", () => {
+  it("CP-14 · Al repetir con A una D de verano, la D sale del índice", () => {
     const base = calcularIndiceDesdeCursos(restoExpedienteCP05);
     expect(base.puntos, "Precondición: puntos del resto del expediente").toBe(320);
     expect(base.creditos, "Precondición: créditos del resto del expediente").toBe(116);
@@ -70,7 +70,7 @@ describe("CU-11", () => {
     expect(r.indice.toFixed(2), "Índice como lo muestra la pantalla").toBe("2.77");
   });
 
-  it("CP-06 · El curso lleva los créditos del plan del estudiante (4), no los del catálogo (3)", () => {
+  it("CP-15 · El curso lleva los créditos del plan del estudiante (4), no los del catálogo (3)", () => {
     const [emparejado] = emparejarHistorial(
       [filaEstructurasDeDatos],
       planDelEstudiante,

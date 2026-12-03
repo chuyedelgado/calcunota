@@ -23,6 +23,7 @@ import {
   reemparejarConPlan,
   type ItemImportado,
 } from "./actions";
+import { modoInicialImportacion, type ModoImportacion } from "@/lib/modoImportacion";
 
 const LIMITE_MB = 5;
 
@@ -67,9 +68,10 @@ export default function ImportarHistorial({
   // ? "fusionar" : "reemplazar"`, es decir, elegía "fusionar" solo justo en el
   // caso de reimportar. Quien reimportaba tras corregir su plan se llevaba los
   // cursos viejos —con otro materiaId, así que el upsert no los pisaba— y el
-  // índice le quedaba inflado sin haber hecho nada mal. Ahora elige él.
-  const [modo, setModo] = useState<"reemplazar" | "fusionar" | null>(
-    cursosExistentes > 0 ? null : "reemplazar",
+  // índice le quedaba inflado sin haber hecho nada mal. Ahora elige él. La regla
+  // vive en lib/modoImportacion.ts para poder probarla (CP-05).
+  const [modo, setModo] = useState<ModoImportacion | null>(() =>
+    modoInicialImportacion(cursosExistentes),
   );
   const [oficial, setOficial] = useState("");
   const [guardados, setGuardados] = useState(0);

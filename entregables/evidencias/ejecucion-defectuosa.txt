@@ -1,30 +1,130 @@
 
-> calcunota@0.1.0 test:proyecto:defectos
-> node pruebas/ejecutar.mjs --defectos
-
-
   Versión bajo prueba: DEFECTUOSA (un defecto reinyectado por caso)
+    CU-01  CP-01 sin defecto   CP-02 ← D-04   CP-03 ← D-11
+    CU-04  CP-04 sin defecto   CP-05 ← D-12   CP-06 ← D-13
     CU-07  CP-07 sin defecto   CP-08 ← D-07   CP-09 ← D-08
-    CU-08  CP-01 sin defecto   CP-02 ← D-01   CP-03 ← D-03
-    CU-11  CP-04 sin defecto   CP-05 ← D-02   CP-06 ← D-06
-  Resultado esperado: 3 casos pasan (exitosos) y 6 fallan (no satisfactorios)
+    CU-08  CP-10 sin defecto   CP-11 ← D-01   CP-12 ← D-03
+    CU-11  CP-13 sin defecto   CP-14 ← D-02   CP-15 ← D-06
+    CU-13  CP-16 sin defecto   CP-17 ← D-05   CP-18 ← D-14
+  Resultado esperado: 6 casos pasan (exitosos) y 12 fallan (no satisfactorios)
 
 
- RUN  v4.1.10 /Users/jesusdelgado/Documents/calcunota-nextjs
+ RUN  v4.1.10 /home/claude/chuyedelgado/calcunota
 
- ❯ pruebas/casos/cu07-esquema.test.ts (3 tests | 2 failed) 4ms
-     × CP-08 · Rechaza una sección con 500 evaluaciones (máximo 20) 2ms
-     × CP-09 · Rechaza un nombre de sección con marcado HTML 0ms
- ❯ pruebas/casos/cu08-calificaciones.test.ts (3 tests | 2 failed) 4ms
-     × CP-02 · Normaliza a 100 un laboratorio calificado sobre 50 (43/50) 1ms
-     × CP-03 · Comunica A cuando la suma ponderada vale 91 (coma flotante) 1ms
- ❯ pruebas/casos/cu11-cierre.test.ts (3 tests | 2 failed) 5ms
-     × CP-05 · Al repetir con A una D de verano, la D sale del índice 2ms
-     × CP-06 · El curso lleva los créditos del plan del estudiante (4), no los del catálogo (3) 1ms
+ ✓ pruebas/casos/cu01-calculadora.test.ts > CU-01 · Calcular proyección de una asignatura sin registro > CP-01 · Proyecta las metas para la B en Cálculo II, sin cuenta 3ms
+ × pruebas/casos/cu01-calculadora.test.ts > CU-01 · Calcular proyección de una asignatura sin registro > CP-02 · Propone metas enteras que alcanzan el 61 para aprobar 5ms
+   → Metas propuestas: Parcial #3 y Examen final, en números enteros: expected [ 57.8, 57.8 ] to deeply equal [ 58, 58 ]
+ × pruebas/casos/cu01-calculadora.test.ts > CU-01 · Calcular proyección de una asignatura sin registro > CP-03 · Al registrarse, la materia calculada se recupera con sus notas 1ms
+   → Notas recuperadas del borrador: expected +0 to be 3 // Object.is equality
+ ✓ pruebas/casos/cu04-importar.test.ts > CU-04 · Importar historial académico desde documento > CP-04 · Importa el historial real y reproduce el índice oficial (3.00) 32ms
+ × pruebas/casos/cu04-importar.test.ts > CU-04 · Importar historial académico desde documento > CP-05 · Al reimportar tras corregir el plan, no preselecciona el modo 4ms
+   → Puntos del índice tras reimportar (oficial: 319): expected 359 to be 319 // Object.is equality
+ × pruebas/casos/cu04-importar.test.ts > CU-04 · Importar historial académico desde documento > CP-06 · Reemplazar conserva las asignaturas armadas a mano y sus notas 5ms
+   → Cursos que borra «reemplazar» (solo los importados): expected 40 to be 34 // Object.is equality
+ ✓ pruebas/casos/cu07-esquema.test.ts > CU-07 · Definir el esquema de evaluación > CP-07 · Acepta un esquema válido de tres secciones que suman 100 % 3ms
+ × pruebas/casos/cu07-esquema.test.ts > CU-07 · Definir el esquema de evaluación > CP-08 · Rechaza una sección con 500 evaluaciones (máximo 20) 3ms
+   → El servidor debe rechazar el esquema: expected null not to be null
+ × pruebas/casos/cu07-esquema.test.ts > CU-07 · Definir el esquema de evaluación > CP-09 · Rechaza un nombre de sección con marcado HTML 1ms
+   → El servidor debe rechazar el nombre: expected null not to be null
+ ✓ pruebas/casos/cu08-calificaciones.test.ts > CU-08 · Registrar calificaciones de evaluación > CP-10 · Registra 88/100 en el Parcial #1 y actualiza la nota 2ms
+ × pruebas/casos/cu08-calificaciones.test.ts > CU-08 · Registrar calificaciones de evaluación > CP-11 · Normaliza a 100 un laboratorio calificado sobre 50 (43/50) 3ms
+   → Nota actual (puntos asegurados sobre 100): expected 2763.333333333333 to be close to 27.63, received difference is 2735.703333333333, but expected 0.005
+ × pruebas/casos/cu08-calificaciones.test.ts > CU-08 · Registrar calificaciones de evaluación > CP-12 · Comunica A cuando la suma ponderada vale 91 (coma flotante) 2ms
+   → Letra comunicada: expected 'B' to be 'A' // Object.is equality
+ ✓ pruebas/casos/cu11-cierre.test.ts > CU-11 · Cerrar una asignatura > CP-13 · Cierra Programación II con 87.25 (B) y recalcula el índice 2ms
+ × pruebas/casos/cu11-cierre.test.ts > CU-11 · Cerrar una asignatura > CP-14 · Al repetir con A una D de verano, la D sale del índice 3ms
+   → La D anterior queda excluida del cálculo: expected [] to include 'calc1-verano'
+ × pruebas/casos/cu11-cierre.test.ts > CU-11 · Cerrar una asignatura > CP-15 · El curso lleva los créditos del plan del estudiante (4), no los del catálogo (3) 2ms
+   → Créditos asignados al curso: expected 3 to be 4 // Object.is equality
+ ✓ pruebas/casos/cu13-carrera.test.ts > CU-13 · Consultar índice académico y avance de carrera > CP-16 · Muestra índice 3.00 y avance 119 de 203 con el expediente real 32ms
+ × pruebas/casos/cu13-carrera.test.ts > CU-13 · Consultar índice académico y avance de carrera > CP-17 · El avance cuenta una sola vez cada requisito convalidado 8ms
+   → Avance de carrera, en créditos del plan (oficial: 119): expected 129 to be 119 // Object.is equality
+ × pruebas/casos/cu13-carrera.test.ts > CU-13 · Consultar índice académico y avance de carrera > CP-18 · Una fundamental con D ya repetida y aprobada con C deja de bloquear 2ms
+   → Fundamentales que hoy impiden graduarse (solo Ingeniería de Requisitos, 0680): expected [ '5001', '0680' ] to deeply equal [ '0680' ]
 
-⎯⎯⎯⎯⎯⎯⎯ Failed Tests 6 ⎯⎯⎯⎯⎯⎯⎯
+⎯⎯⎯⎯⎯⎯ Failed Tests 12 ⎯⎯⎯⎯⎯⎯⎯
 
- FAIL  pruebas/casos/cu07-esquema.test.ts > CU-07 > CP-08 · Rechaza una sección con 500 evaluaciones (máximo 20)
+ FAIL  pruebas/casos/cu01-calculadora.test.ts > CU-01 · Calcular proyección de una asignatura sin registro > CP-02 · Propone metas enteras que alcanzan el 61 para aprobar
+AssertionError: Metas propuestas: Parcial #3 y Examen final, en números enteros: expected [ 57.8, 57.8 ] to deeply equal [ 58, 58 ]
+
+- Expected
++ Received
+
+  [
+-   58,
+-   58,
++   57.8,
++   57.8,
+  ]
+
+ ❯ pruebas/casos/cu01-calculadora.test.ts:70:7
+     68|       plan.metas.map((m) => m.metaEnPuntaje),
+     69|       "Metas propuestas: Parcial #3 y Examen final, en números enteros…
+     70|     ).toEqual([58, 58]);
+       |       ^
+     71|     expect(
+     72|       notaAlCumplir(estado.notaActual, plan),
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/12]⎯
+
+ FAIL  pruebas/casos/cu01-calculadora.test.ts > CU-01 · Calcular proyección de una asignatura sin registro > CP-03 · Al registrarse, la materia calculada se recupera con sus notas
+AssertionError: Notas recuperadas del borrador: expected +0 to be 3 // Object.is equality
+
+- Expected
++ Received
+
+- 3
++ 0
+
+ ❯ pruebas/casos/cu01-calculadora.test.ts:82:74
+     80|     // ESTRUCTURA; las notas viajan aparte y se vuelven a unir al guar…
+     81|     const notas = notasDelBorrador(borradorCalculoII);
+     82|     expect(contarNotasEscritas(notas), "Notas recuperadas del borrador…
+       |                                                                          ^
+     83|
+     84|     // Lo que crearCurso guarda para cada sección: sus notas, pendient…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/12]⎯
+
+ FAIL  pruebas/casos/cu04-importar.test.ts > CU-04 · Importar historial académico desde documento > CP-05 · Al reimportar tras corregir el plan, no preselecciona el modo
+AssertionError: Puntos del índice tras reimportar (oficial: 319): expected 359 to be 319 // Object.is equality
+
+- Expected
++ Received
+
+- 319
++ 359
+
+ ❯ pruebas/casos/cu04-importar.test.ts:66:79
+     64|     const indice = calcularIndiceDesdeCursos(expediente);
+     65|
+     66|     expect(indice.puntos, "Puntos del índice tras reimportar (oficial:…
+       |                                                                               ^
+     67|     expect(indice.creditos, "Créditos del índice tras reimportar (ofic…
+     68|     expect(indice.indice.toFixed(2), "Índice tras reimportar (oficial:…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/12]⎯
+
+ FAIL  pruebas/casos/cu04-importar.test.ts > CU-04 · Importar historial académico desde documento > CP-06 · Reemplazar conserva las asignaturas armadas a mano y sus notas
+AssertionError: Cursos que borra «reemplazar» (solo los importados): expected 40 to be 34 // Object.is equality
+
+- Expected
++ Received
+
+- 34
++ 40
+
+ ❯ pruebas/casos/cu04-importar.test.ts:85:84
+     83|     const { expediente, borrados } = guardarImportacion(existentes, im…
+     84|
+     85|     expect(borrados.length, "Cursos que borra «reemplazar» (solo los i…
+       |                                                                                    ^
+     86|     expect(
+     87|       expediente.filter((c) => c.secciones > 0).length,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/12]⎯
+
+ FAIL  pruebas/casos/cu07-esquema.test.ts > CU-07 · Definir el esquema de evaluación > CP-08 · Rechaza una sección con 500 evaluaciones (máximo 20)
 AssertionError: El servidor debe rechazar el esquema: expected null not to be null
  ❯ pruebas/casos/cu07-esquema.test.ts:54:63
      52|
@@ -34,9 +134,9 @@ AssertionError: El servidor debe rechazar el esquema: expected null not to be nu
      55|     expect(error, "El mensaje debe decir cuál es el límite").toContain…
      56|     expect(error, "El mensaje debe nombrar la sección culpable").toCon…
 
-⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/6]⎯
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/12]⎯
 
- FAIL  pruebas/casos/cu07-esquema.test.ts > CU-07 > CP-09 · Rechaza un nombre de sección con marcado HTML
+ FAIL  pruebas/casos/cu07-esquema.test.ts > CU-07 · Definir el esquema de evaluación > CP-09 · Rechaza un nombre de sección con marcado HTML
 AssertionError: El servidor debe rechazar el nombre: expected null not to be null
  ❯ pruebas/casos/cu07-esquema.test.ts:61:62
      59|   it("CP-09 · Rechaza un nombre de sección con marcado HTML", () => {
@@ -46,10 +146,10 @@ AssertionError: El servidor debe rechazar el nombre: expected null not to be nul
      62|     expect(error, "El mensaje debe explicar el motivo").toContain("car…
      63|     expect(error, "El mensaje debe mostrar el nombre rechazado").toCon…
 
-⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/6]⎯
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/12]⎯
 
- FAIL  pruebas/casos/cu08-calificaciones.test.ts > CU-08 > CP-02 · Normaliza a 100 un laboratorio calificado sobre 50 (43/50)
-AssertionError: Nota actual (puntos asegurados sobre 100): expected 1020.9333333333333 to be close to 27.63, received difference is 993.3033333333333, but expected 0.005
+ FAIL  pruebas/casos/cu08-calificaciones.test.ts > CU-08 · Registrar calificaciones de evaluación > CP-11 · Normaliza a 100 un laboratorio calificado sobre 50 (43/50)
+AssertionError: Nota actual (puntos asegurados sobre 100): expected 2763.333333333333 to be close to 27.63, received difference is 2735.703333333333, but expected 0.005
  ❯ pruebas/casos/cu08-calificaciones.test.ts:46:76
      44|
      45|     // (88/100)·20 + (43/50)·(35/3) = 17.60 + 10.0333 = 27.6333
@@ -58,9 +158,9 @@ AssertionError: Nota actual (puntos asegurados sobre 100): expected 1020.9333333
      47|     expect(estado.porcentajeRestante, "Porcentaje en juego").toBeClose…
      48|     expect(estado.notaMaxima, "Nota máxima alcanzable").toBeCloseTo(95…
 
-⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/6]⎯
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/12]⎯
 
- FAIL  pruebas/casos/cu08-calificaciones.test.ts > CU-08 > CP-03 · Comunica A cuando la suma ponderada vale 91 (coma flotante)
+ FAIL  pruebas/casos/cu08-calificaciones.test.ts > CU-08 · Registrar calificaciones de evaluación > CP-12 · Comunica A cuando la suma ponderada vale 91 (coma flotante)
 AssertionError: Letra comunicada: expected 'B' to be 'A' // Object.is equality
 
 Expected: "A"
@@ -74,9 +174,9 @@ Received: "B"
      68|     expect(notaAPuntos(estado.notaActual), "Puntos por crédito").toBe(…
      69|     expect(formatearNota(estado.notaActual), "Nota mostrada al estudia…
 
-⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/6]⎯
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/12]⎯
 
- FAIL  pruebas/casos/cu11-cierre.test.ts > CU-11 > CP-05 · Al repetir con A una D de verano, la D sale del índice
+ FAIL  pruebas/casos/cu11-cierre.test.ts > CU-11 · Cerrar una asignatura > CP-14 · Al repetir con A una D de verano, la D sale del índice
 AssertionError: La D anterior queda excluida del cálculo: expected [] to include 'calc1-verano'
  ❯ pruebas/casos/cu11-cierre.test.ts:66:69
      64|     // El verano precede al primer semestre del MISMO año: por eso el …
@@ -86,9 +186,9 @@ AssertionError: La D anterior queda excluida del cálculo: expected [] to includ
      67|     expect(r.puntos, "Puntos (320 + 3 × 4)").toBe(332);
      68|     expect(r.creditos, "Créditos (116 + 4), sin los 4 de la D").toBe(1…
 
-⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/6]⎯
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/12]⎯
 
- FAIL  pruebas/casos/cu11-cierre.test.ts > CU-11 > CP-06 · El curso lleva los créditos del plan del estudiante (4), no los del catálogo (3)
+ FAIL  pruebas/casos/cu11-cierre.test.ts > CU-11 · Cerrar una asignatura > CP-15 · El curso lleva los créditos del plan del estudiante (4), no los del catálogo (3)
 AssertionError: Créditos asignados al curso: expected 3 to be 4 // Object.is equality
 
 - Expected
@@ -105,11 +205,51 @@ AssertionError: Créditos asignados al curso: expected 3 to be 4 // Object.is eq
      81|     expect(emparejado.materiaId, "Materia resuelta").toBe("mat-ed-plan…
      82|     expect(emparejado.fueraDelPlan, "La materia está en el plan del es…
 
-⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/6]⎯
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/12]⎯
+
+ FAIL  pruebas/casos/cu13-carrera.test.ts > CU-13 · Consultar índice académico y avance de carrera > CP-17 · El avance cuenta una sola vez cada requisito convalidado
+AssertionError: Avance de carrera, en créditos del plan (oficial: 119): expected 129 to be 119 // Object.is equality
+
+- Expected
++ Received
+
+- 119
++ 129
+
+ ❯ pruebas/casos/cu13-carrera.test.ts:62:87
+     60|
+     61|     const avance = calcularAvance(planParaAvance(), cursos);
+     62|     expect(avance.creditos, "Avance de carrera, en créditos del plan (…
+       |                                                                                       ^
+     63|     expect(avance.materias, "Requisitos del plan satisfechos").toBe(30…
+     64|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/12]⎯
+
+ FAIL  pruebas/casos/cu13-carrera.test.ts > CU-13 · Consultar índice académico y avance de carrera > CP-18 · Una fundamental con D ya repetida y aprobada con C deja de bloquear
+AssertionError: Fundamentales que hoy impiden graduarse (solo Ingeniería de Requisitos, 0680): expected [ '5001', '0680' ] to deeply equal [ '0680' ]
+
+- Expected
++ Received
+
+  [
++   "5001",
+    "0680",
+  ]
+
+ ❯ pruebas/casos/cu13-carrera.test.ts:73:7
+     71|       bloqueos.map((c) => c.materiaId),
+     72|       "Fundamentales que hoy impiden graduarse (solo Ingeniería de Req…
+     73|     ).toEqual(["0680"]);
+       |       ^
+     74|   });
+     75| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/12]⎯
 
 
- Test Files  3 failed (3)
-      Tests  6 failed | 3 passed (9)
-   Start at  11:49:12
-   Duration  142ms (transform 125ms, setup 42ms, import 128ms, tests 14ms, environment 0ms)
+ Test Files  6 failed (6)
+      Tests  12 failed | 6 passed (18)
+   Start at  02:30:25
+   Duration  1.35s (transform 209ms, setup 70ms, import 586ms, tests 120ms, environment 0ms)
 

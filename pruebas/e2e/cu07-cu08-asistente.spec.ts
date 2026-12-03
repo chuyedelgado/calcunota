@@ -1,14 +1,9 @@
 // CU-07 y CU-08 en un NAVEGADOR REAL, sobre el asistente público /calcular.
 //
-// QUÉ AÑADEN sobre los nueve casos de Vitest. Aquellos llaman a las funciones
+// QUÉ AÑADEN sobre los casos de Vitest. Aquellos llaman a las funciones
 // del motor directamente; estos comprueban que la PANTALLA está conectada a
 // ese motor: que lo que el estudiante teclea llega a la función y que lo que
-// la función devuelve se pinta donde debe. Es el hueco que la sección 31 del
-// plan señalaba como pendiente.
-//
-// POR QUÉ SOLO EL ASISTENTE PÚBLICO. Es la única parte de CalcuNota que se usa
-// sin iniciar sesión, y el login es con Google, que no se automatiza. CU-11
-// (cerrar una asignatura) vive detrás de la sesión y queda fuera.
+// la función devuelve se pinta donde debe.
 //
 // Corren a 375 px: CalcuNota es móvil primero.
 
@@ -28,7 +23,7 @@ async function irAlEsquema(page: Page) {
 const pesos = (page: Page) => page.locator('input[id^="pct-"]');
 
 test.describe("CU-07 · Definir el esquema de evaluación", () => {
-  test("CP-E01 · Los pesos siguen sumando 100 al cambiar uno, y deja avanzar", async ({ page }) => {
+  test("CP-E03 · Los pesos siguen sumando 100 al cambiar uno, y deja avanzar", async ({ page }) => {
     await irAlEsquema(page);
 
     const leer = async () =>
@@ -49,7 +44,7 @@ test.describe("CU-07 · Definir el esquema de evaluación", () => {
     ).toBeEnabled();
   });
 
-  test("CP-E02 · Un nombre de sección inválido bloquea el avance con el motivo", async ({ page }) => {
+  test("CP-E04 · Un nombre de sección inválido bloquea el avance con el motivo", async ({ page }) => {
     await irAlEsquema(page);
     await page.getByLabel("Nombre de la sección 2").fill("");
 
@@ -69,13 +64,13 @@ test.describe("CU-07 · Definir el esquema de evaluación", () => {
 });
 
 test.describe("CU-08 · Registrar calificaciones de evaluación", () => {
-  test("CP-E03 · Registrar 88 en el Parcial #1 actualiza la pantalla de resultados", async ({ page }) => {
+  test("CP-E05 · Registrar 88 en el Parcial #1 actualiza la pantalla de resultados", async ({ page }) => {
     await irAlEsquema(page);
     await page.getByRole("button", { name: /Siguiente/ }).click();
 
     // Paso 3: una sección por pantalla. Parciales pesa 40 % con 2 notas, así
     // que cada parcial vale 20 %: (88/100) × 20 = 17.6 asegurados, 80 % en
-    // juego y 97.6 de máxima. Son los mismos números que CP-01 comprueba en
+    // juego y 97.6 de máxima. Son los mismos números que CP-10 comprueba en
     // Vitest llamando al motor.
     await expect(page.getByRole("heading", { name: /Tus notas de Parciales/ })).toBeVisible();
     await page.getByLabel("Nota de Parcial #1").fill("88");

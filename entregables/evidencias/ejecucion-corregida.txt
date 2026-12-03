@@ -1,17 +1,31 @@
 
-> calcunota@0.1.0 test:proyecto
-> node pruebas/ejecutar.mjs
-
-
   Versión bajo prueba: CORREGIDA (código vigente de lib/)
-  Resultado esperado: los 9 casos pasan
+  Resultado esperado: los 18 casos pasan
 
 
- RUN  v4.1.10 /Users/jesusdelgado/Documents/calcunota-nextjs
+ RUN  v4.1.10 /home/claude/chuyedelgado/calcunota
 
+ ✓ pruebas/casos/cu01-calculadora.test.ts > CU-01 · Calcular proyección de una asignatura sin registro > CP-01 · Proyecta las metas para la B en Cálculo II, sin cuenta 3ms
+ ✓ pruebas/casos/cu01-calculadora.test.ts > CU-01 · Calcular proyección de una asignatura sin registro > CP-02 · Propone metas enteras que alcanzan el 61 para aprobar 1ms
+ ✓ pruebas/casos/cu01-calculadora.test.ts > CU-01 · Calcular proyección de una asignatura sin registro > CP-03 · Al registrarse, la materia calculada se recupera con sus notas 1ms
+ ✓ pruebas/casos/cu04-importar.test.ts > CU-04 · Importar historial académico desde documento > CP-04 · Importa el historial real y reproduce el índice oficial (3.00) 33ms
+ ✓ pruebas/casos/cu04-importar.test.ts > CU-04 · Importar historial académico desde documento > CP-05 · Al reimportar tras corregir el plan, no preselecciona el modo 1ms
+ ✓ pruebas/casos/cu04-importar.test.ts > CU-04 · Importar historial académico desde documento > CP-06 · Reemplazar conserva las asignaturas armadas a mano y sus notas 4ms
+ ✓ pruebas/casos/cu07-esquema.test.ts > CU-07 · Definir el esquema de evaluación > CP-07 · Acepta un esquema válido de tres secciones que suman 100 % 3ms
+ ✓ pruebas/casos/cu07-esquema.test.ts > CU-07 · Definir el esquema de evaluación > CP-08 · Rechaza una sección con 500 evaluaciones (máximo 20) 0ms
+ ✓ pruebas/casos/cu07-esquema.test.ts > CU-07 · Definir el esquema de evaluación > CP-09 · Rechaza un nombre de sección con marcado HTML 0ms
+ ✓ pruebas/casos/cu08-calificaciones.test.ts > CU-08 · Registrar calificaciones de evaluación > CP-10 · Registra 88/100 en el Parcial #1 y actualiza la nota 2ms
+ ✓ pruebas/casos/cu08-calificaciones.test.ts > CU-08 · Registrar calificaciones de evaluación > CP-11 · Normaliza a 100 un laboratorio calificado sobre 50 (43/50) 0ms
+ ✓ pruebas/casos/cu08-calificaciones.test.ts > CU-08 · Registrar calificaciones de evaluación > CP-12 · Comunica A cuando la suma ponderada vale 91 (coma flotante) 0ms
+ ✓ pruebas/casos/cu11-cierre.test.ts > CU-11 · Cerrar una asignatura > CP-13 · Cierra Programación II con 87.25 (B) y recalcula el índice 2ms
+ ✓ pruebas/casos/cu11-cierre.test.ts > CU-11 · Cerrar una asignatura > CP-14 · Al repetir con A una D de verano, la D sale del índice 1ms
+ ✓ pruebas/casos/cu11-cierre.test.ts > CU-11 · Cerrar una asignatura > CP-15 · El curso lleva los créditos del plan del estudiante (4), no los del catálogo (3) 0ms
+ ✓ pruebas/casos/cu13-carrera.test.ts > CU-13 · Consultar índice académico y avance de carrera > CP-16 · Muestra índice 3.00 y avance 119 de 203 con el expediente real 33ms
+ ✓ pruebas/casos/cu13-carrera.test.ts > CU-13 · Consultar índice académico y avance de carrera > CP-17 · El avance cuenta una sola vez cada requisito convalidado 4ms
+ ✓ pruebas/casos/cu13-carrera.test.ts > CU-13 · Consultar índice académico y avance de carrera > CP-18 · Una fundamental con D ya repetida y aprobada con C deja de bloquear 1ms
 
- Test Files  3 passed (3)
-      Tests  9 passed (9)
-   Start at  11:49:12
-   Duration  114ms (transform 104ms, setup 0ms, import 145ms, tests 7ms, environment 0ms)
+ Test Files  6 passed (6)
+      Tests  18 passed (18)
+   Start at  02:30:27
+   Duration  1.29s (transform 167ms, setup 0ms, import 615ms, tests 95ms, environment 0ms)
 
